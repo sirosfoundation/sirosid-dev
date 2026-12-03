@@ -798,6 +798,36 @@ def deploy_component(ctx: DeployContext, comp: dict):
             # compose keeps the default user mode.
             "--env", "ENGINE_PRINCIPAL_MODE=tenant",
         ]
+    elif name == "headless-holder":
+        # The headless holder's deployment env (HolderConfig::from_env -
+        # see Dockerfile.headless): the same trust through wallet-backend's
+        # /v1/evaluate proxy as the wmp-engine, plus the consent PDP (the
+        # same go-trust the engine's trust side reads - the design's "one
+        # policy, one PDP"), the admin API on [::]:8781 (the relay's
+        # drive surface), the store and WSCD under the volume, and the
+        # relay the round's invite names (the join falls back to it when
+        # the invite itself carries no relay).
+        backend_http = naming.addr("wallet-backend", "http")
+        deploy_args += [
+            "--env", "HOLDER_LISTEN_ADDR=[::]:8780",
+            "--env", "HOLDER_API_ADDR=[::]:8781",
+            "--env", "HOLDER_STORE_PATH=/data/holder/store.json",
+            "--env", "HOLDER_WSCD_PATH=/data/holder/wscd-keys.json",
+            # The consent policy: go-trust's /v1/evaluate (the engine's
+            # trust side AND the holder's disclosure decisions — the
+            # same go-trust instance, the same rule corpus).
+            "--env", f"HOLDER_PDP_URL=http://{backend_http}",
+            # The engine's trust side: the same proxy shape the wmp-engine
+            # reads (Config::from_env reads ENGINE_* for the embedded
+            # engine-server's own PDP).
+            "--env", f"ENGINE_PDP_URL=http://{backend_http}",
+            # The participant this holder presents as (the org's EUID).
+            # The operator sets it per round (the business-wallet design
+            # P3: the ebcore:iso6523 form the EBW-OID document carries).
+            # Empty means the holder's /status carries no participant —
+            # the round operator sets it before the join.
+            "--env", f"HOLDER_PARTICIPANT_ID={spec.images.get('headless-holder-participant-id', '')}",
+        ]
     elif name == "wallet-frontend":
         conf_path = out_dir / "wallet-frontend.conf"
         conf_path.write_text(wallet_frontend_conf(env, conformance, naming, env_admin=spec.env_admin))
