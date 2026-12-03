@@ -818,6 +818,12 @@
    "flyctl apps list --json",
    "flyctl apps list --json",
    "flyctl apps list --json",
+   "flyctl apps list --json",
+   "flyctl apps list --json",
+   "flyctl apps list --json",
+   "flyctl apps list --json",
+   "flyctl apps list --json",
+   "flyctl apps list --json",
    "flyctl apps list --json"
   ],
   "exit": 0,
@@ -884,6 +890,11 @@
    "flyctl apps list --json",
    "flyctl apps list --json",
    "flyctl apps list --json",
+   "flyctl apps list --json",
+   "flyctl apps list --json",
+   "flyctl apps list --json",
+   "flyctl apps list --json",
+   "flyctl apps list --json",
    "flyctl apps list --json"
   ],
   "exit": 0,
@@ -894,6 +905,12 @@
  "teardown-of-nothing": {
   "apps_left": [],
   "commands": [
+   "flyctl apps list --json",
+   "flyctl apps list --json",
+   "flyctl apps list --json",
+   "flyctl apps list --json",
+   "flyctl apps list --json",
+   "flyctl apps list --json",
    "flyctl apps list --json",
    "flyctl apps list --json",
    "flyctl apps list --json",
