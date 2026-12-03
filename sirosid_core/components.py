@@ -9,7 +9,7 @@ reads values-fly.yaml and passes them in (scripts/fly_common.py).
 # Components whose data lives on a Fly volume. `make fly-down ENV=x
 # KEEP_DATA=yes` leaves exactly these apps (machines stopped) so the next
 # fly-up finds the data again; scripts/storage.py addresses their volumes.
-STORAGE_APPS = ["mongodb", "conformance-mongodb"]
+STORAGE_APPS = ["mongodb", "conformance-mongodb", "headless-holder"]
 VOLUME_SIZE_GB = 1
 
 
@@ -210,6 +210,25 @@ WMP_ENGINE_COMPONENT = {
     "checks": "/healthz",
 }
 
+# The headless holder (siros-wallet-core engine-adapter-headless): the
+# organization's credential custodian — the engine with policy and a WSCD
+# in place of a screen (the headless design v0.3's first milestone).
+# Two ports: the WMP surface (8780, internal — the same binding as the
+# wmp-engine's) and the admin/presenter API (8781, public — the
+# relay's drive surface: /join, /keys/generate, /store/credentials,
+# /present). Image-gated like wmp-engine so an environment opts in
+# per redeploy via its images: block. The volume mounts at /data/holder
+# for the sealed credential store and the WSCD keys.
+HEADLESS_HOLDER_COMPONENT = {
+    "name": "headless-holder",
+    "ports": [
+        {"internal": 8780, "public": False},
+        {"internal": 8781, "public": True},
+    ],
+    "checks": "/healthz",
+    "mount": {"volume": volume_name("headless-holder"), "destination": "/data/holder"},
+}
+
 
 def with_optional_components(components: list, images: dict) -> list:
     """Add image-gated components without changing the default component list."""
@@ -243,6 +262,18 @@ def with_optional_components(components: list, images: dict) -> list:
             if comp["name"] == "wallet-proxy":
                 inserted.append(WMP_ENGINE_COMPONENT)
             inserted.append(comp)
+        out = inserted
+    # The headless holder — the acceptance round's presenter. After
+    # wallet-proxy (its PDP goes-trust is up) and after the wmp-engine
+    # (same insertion point, same reason: the admin API needs nothing
+    # else to start, but the round it serves wants the environment's
+    # trust surfaces healthy first).
+    if "headless-holder" in images and not any(c["name"] == "headless-holder" for c in out):
+        inserted = []
+        for comp in out:
+            inserted.append(comp)
+            if comp["name"] == "wallet-proxy":
+                inserted.append(HEADLESS_HOLDER_COMPONENT)
         out = inserted
     return out
 
