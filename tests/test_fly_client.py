@@ -29,6 +29,19 @@ class FlyClientTests(unittest.TestCase):
         c.ensure_app("x")
         self.assertEqual(sum(" apps create " in x for x in fake.log), 1)
 
+    def test_ensure_app_refuses_an_app_created_in_another_network(self):
+        # The gdc round's handoff finding (2026-12-04): a hand-created app in
+        # the org default was silently adopted, stranding every .internal peer
+        # - the network is set only at creation, and fly cannot move an app.
+        c, fake = client()
+        c.ensure_app("holder", network="sirosid-gdc")
+        c.ensure_app("stray", network=None)          # a hand-create: no network flag
+        with self.assertRaises(FlyError) as caught:
+            c.ensure_app("stray", network="sirosid-gdc")
+        self.assertIn("fly apps destroy stray", str(caught.exception))
+        # The matching app still redeploys silently.
+        c.ensure_app("holder", network="sirosid-gdc")
+
     def test_every_call_carries_the_token_it_was_given(self):
         c, fake = client(token="FlyV1 org-scoped")
         c.ensure_app("x")
