@@ -581,7 +581,26 @@ images:
   # multi-replica. #80: the null invitation_nonce params acceptance (the
   # live Invalid-params regression of 2026-11-20, hardened
   # engine-side). All additive - no breaking change. Rollback: v0.2.34.
-  wmp-engine: ghcr.io/sirosfoundation/engine-server:v0.3.9
+  wmp-engine: ghcr.io/sirosfoundation/engine-server:v0.8.0
+  # 2026-12-02: v0.3.9 -> v0.8.0 (wallet-core #170 — the did:mls release):
+  # the new-shape acceptance round (business-wallet-design.md §3, the
+  # operator's directive) presents the EBW-OID with
+  # client_id = did:mls:<group_id> — the engine's oid4vp request parse
+  # must accept it (#169, the did:key self-resolving model, wmp spec
+  # PR #60): the did scheme arm resolves locally, the empty verification
+  # set routes the signature to the x5c chain, the PDP resolve port
+  # never runs for the method. The jump crosses the 0.4.x (invitation
+  # bootstrap, file-backed persistence, X.509 MLS credentials), the
+  # 0.5/0.6 (OpenMLS 0.10) and the 0.7.x (the oid4vp consolidation,
+  # #135's SAN-binding arms) lines — the largest in this file's history;
+  # the machine is stateless (no volume; the SDKs' remote sessions
+  # re-establish per boot) and the relay app (sirosid-gdc-wmp-mcp) has
+  # run v0.8.0 since 2026-12-02 with its L4 battery green. Mirror ritual
+  # unchanged: ghcr.io/sirosfoundation/engine-server:v0.8.0, amd64
+  # manifest sha256:6c0097d4d19a8f4a8d46c35e6ef803dc7dfff5bf5ac1ffb3e6456a4cdc7cd9eb,
+  # mirrored into the Fly registry as registry.fly.io/sirosid-gdc-wmp-engine:v0.8.0
+  # (digest sha256:f6dc64e4233861cfeb6c9ac302a7a30c4f7f310c2dc7fd950113f2cd08711ad7).
+  # Rollback: v0.3.9.
   # 2026-11-24b (Madrid): v0.3.8 -> v0.3.9 (wallet-core #106, closes #105) -
   # the authorization answer's state correlation: the EBW-OID issuance
   # with PID authentication died at the credential step (flow.action
