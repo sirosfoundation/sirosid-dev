@@ -44,6 +44,29 @@ class InstanceSpecTests(unittest.TestCase):
         s.trusted_issuers.append("b")
         self.assertEqual(src["trusted_issuers"], ["a"])
 
+    def test_every_shipped_environment_validates(self):
+        """`make fly-up ENV=<name>` validates the spec's images against
+        fly_common.KNOWN_COMPONENTS (fly-up.py's _spec_from_args). A
+        component added to sirosid_core/components.py's optional registry
+        but missing from fly_common's list passes every deploy-side test
+        while EVERY fly-up of an environment pinning it fails validation
+        - exactly what #190's headless-holder did. Every shipped
+        environment yaml must validate against the list fly-up uses.
+        """
+        scripts = Path(__file__).resolve().parent.parent / "scripts"
+        sys.path.insert(0, str(scripts))
+        from env_config import load_environment_config  # noqa: E402
+        from fly_common import KNOWN_COMPONENTS  # noqa: E402
+
+        known = {c["name"] for c in KNOWN_COMPONENTS}
+        envs = sorted(p.stem for p in
+                      (Path(__file__).resolve().parent.parent / "environments").glob("*.yaml"))
+        self.assertTrue(envs, "no shipped environments found?")
+        for env in envs:
+            cfg = load_environment_config(env)
+            spec = InstanceSpec(env=env, images=cfg["images"])
+            spec.validate(known)  # raises ValueError naming the unknown pin
+
 
 if __name__ == "__main__":
     unittest.main()

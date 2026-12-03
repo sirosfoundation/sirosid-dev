@@ -47,6 +47,12 @@ class InstanceSpec:
     rical_root_pem: str = ""
     # "", "true" or "false": overrides verifier.digital_credentials.enable.
     dc_api_enable: str = ""
+    # The headless holder's participant id (the org's EUID,
+    # ebcore:iso6523:...): what HOLDER_PARTICIPANT_ID is set to on deploy -
+    # the identity the holder presents as (business-wallet design P3). ""
+    # means the holder's /status carries no participant and the round
+    # operator sets it before the join.
+    headless_holder_participant_id: str = ""
     # Ordered; later registries override earlier ones for the same vct/doctype.
     credential_registries: list = field(default_factory=list)
     # "package=fingerprint" entries, as accepted by scripts/android_apps.py.
@@ -129,6 +135,7 @@ class InstanceSpec:
                  "zk_circuits_sources": list, "credential_registries": list, "android_apps": list,
                  "env": str, "region": str, "rical_provider_url": str, "rical_root_pem": str,
                  "dc_api_enable": str, "bbs_secret_key": str, "app_prefix": str, "host_pattern": str, "siros_verifier_fixture": str, "scale_to_zero": bool, "env_admin": bool,
+                 "headless_holder_participant_id": str,
                  "layout": str, "public_ips": bool}
         for key, value in data.items():
             if not isinstance(value, kinds[key]):
