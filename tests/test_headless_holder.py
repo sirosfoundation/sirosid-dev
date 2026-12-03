@@ -29,6 +29,8 @@ class HeadlessHolderTests(unittest.TestCase):
         self.assertIn("headless-holder", KEEP_DATA_APPS)
         self.assertNotIn("headless-holder", STORAGE_APPS)
         self.assertEqual(HEADLESS_HOLDER_COMPONENT["mount"]["destination"], "/data/holder")
+        # The live holder's volume is named holder_data; a rename orphans its keys.
+        self.assertEqual(HEADLESS_HOLDER_COMPONENT["mount"]["volume"], "holder_data")
 
     def test_lifecycle_walks_optional_components(self):
         # fly-down / stop / start must reach the holder's app (and its
