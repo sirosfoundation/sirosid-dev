@@ -200,6 +200,21 @@ class FlyClient:
         """
         if self.app_exists(name):
             self._say(f"app {name} already exists")
+            # A network is set only at CREATION, and fly cannot move an app
+            # between networks - an app that already exists in another network
+            # (a hand-created app in the org default, found at the gdc round's
+            # handoff 2026-12-04: the holder sat outside sirosid-gdc, invisible
+            # to every .internal peer) must fail LOUDLY, not deploy onto a
+            # stranded app.
+            if network:
+                actual = self.app_network(name)
+                if actual != network:
+                    raise FlyError(
+                        f"app {name} exists in network {actual or 'the org default'}, "
+                        f"not {network}: fly cannot move an app between networks, and "
+                        "a deploy onto it would strand every .internal peer. Destroy "
+                        f"it first (fly apps destroy {name}), then deploy again."
+                    )
         else:
             args = ["apps", "create", name, "-o", self.org, "--yes"]
             if network:
@@ -208,6 +223,16 @@ class FlyClient:
         if allocate_public_ips:
             self.run("ips", "allocate-v4", "--shared", "-a", name)
             self.run("ips", "allocate-v6", "-a", name)
+
+    def app_network(self, name: str) -> str | None:
+        """The app's Fly network, or None when its status carries no Network
+        field (an app in the org default, or a flyctl too old to print it)."""
+        result = self.run("status", "-a", name, "--json", check=False, capture=True)
+        if result.returncode != 0:
+            return None
+        info = json.loads(result.stdout or "{}")
+        network = info.get("Network")
+        return str(network) if network else None
 
     def is_local_docker_image(self, ref: str) -> bool:
         """True only for a bare image reference with no registry/namespace

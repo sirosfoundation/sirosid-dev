@@ -105,7 +105,9 @@ class FakeFly:
             names = [n for n, a in self.apps.items() if org is None or a.get("org") == org]
             return _cp(argv, stdout=json.dumps([{"Name": n} for n in names]))
         if head == "apps" and sub == "create":
-            self._app(argv[2])["org"] = self._opt(argv, "-o", "--org")
+            record = self._app(argv[2])
+            record["org"] = self._opt(argv, "-o", "--org")
+            record["network"] = self._opt(argv, "--network")
             return _cp(argv)
         if head == "apps" and sub == "destroy":
             self.apps.pop(argv[2], None)
@@ -164,6 +166,12 @@ class FakeFly:
         if head == "checks" and sub == "list":
             return _cp(argv, stdout=json.dumps(
                 {m["id"]: [{"name": "fake", "status": "passing"}] for m in self._app(app)["machines"]}))
+        if head == "status" and "--json" in argv:
+            record = self._app(app)
+            out = {"ID": app, "Name": app}
+            if record.get("network"):
+                out["Network"] = record["network"]
+            return _cp(argv, stdout=json.dumps(out))
         if head == "tokens" and argv[1:3] in (["create", "org"], ["list", "-o"]) and not app:
             return self._org_tokens(argv)
         if head == "tokens" and sub == "create":
