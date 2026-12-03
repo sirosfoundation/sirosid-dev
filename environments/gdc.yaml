@@ -27,6 +27,13 @@ region: arn
 credential_registries:
   - https://registry.siros.org
 
+# The headless holder's participant id (HOLDER_PARTICIPANT_ID): the org's
+# EUID the acceptance round presents as (business-wallet design P3 - the
+# ebcore:iso6523 form the EBW-OID document carries). The verified live
+# datastore value (siros-014, the #188 EUID fix, verified 2026-11-26,
+# anchor https://sirosid-gdc-trust-list.fly.dev/gdc/tl.xml).
+headless_holder_participant_id: ebcore:iso6523:0007:5595421925
+
 images:
   # ===========================================================================================================
   # PIN PROVENANCE (2026-10-21). Every `local-<epoch>` image below is a LOCAL BUILD OF UNMERGED PULL REQUESTS: it

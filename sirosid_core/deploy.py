@@ -822,11 +822,12 @@ def deploy_component(ctx: DeployContext, comp: dict):
             # engine-server's own PDP).
             "--env", f"ENGINE_PDP_URL=http://{backend_http}",
             # The participant this holder presents as (the org's EUID).
-            # The operator sets it per round (the business-wallet design
+            # Set per environment via environments/<env>.yaml's
+            # headless_holder_participant_id (the business-wallet design
             # P3: the ebcore:iso6523 form the EBW-OID document carries).
             # Empty means the holder's /status carries no participant —
             # the round operator sets it before the join.
-            "--env", f"HOLDER_PARTICIPANT_ID={spec.images.get('headless-holder-participant-id', '')}",
+            "--env", f"HOLDER_PARTICIPANT_ID={spec.headless_holder_participant_id}",
         ]
     elif name == "wallet-frontend":
         conf_path = out_dir / "wallet-frontend.conf"
