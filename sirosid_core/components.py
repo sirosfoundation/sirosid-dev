@@ -233,7 +233,11 @@ HEADLESS_HOLDER_COMPONENT = {
         {"internal": 8781, "public": False},
     ],
     "checks": "/healthz",
-    "mount": {"volume": volume_name("headless-holder"), "destination": "/data/holder"},
+    # `holder_data`, not volume_name()'s headless_holder_data: the live gdc
+    # holder was first deployed by hand with this name, and a rename would
+    # leave its WSCD keys on an orphaned volume ("can't update the attached
+    # volume").
+    "mount": {"volume": "holder_data", "destination": "/data/holder"},
 }
 
 
