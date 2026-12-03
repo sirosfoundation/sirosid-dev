@@ -7,7 +7,7 @@ so every app is attempted and the failures are returned.
 """
 from dataclasses import dataclass, field
 
-from .components import CONFORMANCE_COMPONENTS, SIROS_VERIFIER_COMPONENT, STORAGE_APPS, build_components, component_names
+from .components import CONFORMANCE_COMPONENTS, FLOW_CORE_COMPONENT, SIROS_VERIFIER_COMPONENT, KEEP_DATA_APPS, HEADLESS_HOLDER_COMPONENT, WMP_ENGINE_COMPONENT, WRPAC_REGISTRAR_COMPONENT, build_components, lifecycle_component_names
 from .fly import FlyClient, FlyError
 from .naming import Naming
 
@@ -47,10 +47,10 @@ def destroy_instance(fly: FlyClient, naming: Naming, keep_data: bool = False, pr
     if naming.single_machine:
         return _destroy_single_machine(fly, naming, keep_data, say, machines)
     report = DestroyReport()
-    for name in component_names():
+    for name in lifecycle_component_names():
         app = naming.app(name)
         try:
-            if keep_data and name in STORAGE_APPS:
+            if keep_data and name in KEEP_DATA_APPS:
                 if fly.app_exists(app):
                     say(f"--- keeping {app} (KEEP_DATA) - stopping its machine ---")
                     fly.stop_machines(app)
@@ -97,7 +97,7 @@ def stop_instance(fly: FlyClient, naming: Naming, progress=None, machines=None) 
     if naming.single_machine:
         return _power_single_machine(fly, naming, "stop", say, machines)
     report = PowerReport()
-    for name in reversed(component_names()):
+    for name in reversed(lifecycle_component_names()):
         app = naming.app(name)
         try:
             if not fly.app_exists(app):
@@ -127,8 +127,8 @@ def start_instance(fly: FlyClient, naming: Naming, progress=None, machines=None,
     if naming.single_machine:
         return _power_single_machine(fly, naming, "start", say, machines, ready_timeout)
     report = PowerReport()
-    comps = {c["name"]: c for c in build_components("", "") + [SIROS_VERIFIER_COMPONENT] + CONFORMANCE_COMPONENTS}
-    for name in component_names():
+    comps = {c["name"]: c for c in build_components("", "") + [SIROS_VERIFIER_COMPONENT, FLOW_CORE_COMPONENT, WMP_ENGINE_COMPONENT, WRPAC_REGISTRAR_COMPONENT, HEADLESS_HOLDER_COMPONENT] + CONFORMANCE_COMPONENTS}
+    for name in lifecycle_component_names():
         app = naming.app(name)
         try:
             if not fly.app_exists(app):

@@ -43,8 +43,11 @@ class DestroyInstanceTests(unittest.TestCase):
         self.assertTrue(report.ok)
         self.assertEqual(sorted(report.destroyed), sorted(n.app(c) for c in component_names(False)))
         self.assertEqual(fake.apps, {})
-        # The conformance apps were never there: attempted, nothing to do.
-        self.assertTrue(all("conformance" in a for a in report.absent))
+        # The conformance and image-gated optional apps were never there:
+        # attempted, nothing to do.
+        optional = {"wmp-engine", "wrpac-registrar", "headless-holder"}
+        self.assertTrue(all("conformance" in a or a.rsplit("-", 1)[-1] in optional or
+                            any(a.endswith(o) for o in optional) for a in report.absent))
 
     def test_only_touches_its_own_instance(self):
         mine, other = Naming("mine", app_prefix="sid"), Naming("other", app_prefix="sid")

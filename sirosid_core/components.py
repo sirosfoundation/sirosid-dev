@@ -9,7 +9,12 @@ reads values-fly.yaml and passes them in (scripts/fly_common.py).
 # Components whose data lives on a Fly volume. `make fly-down ENV=x
 # KEEP_DATA=yes` leaves exactly these apps (machines stopped) so the next
 # fly-up finds the data again; scripts/storage.py addresses their volumes.
-STORAGE_APPS = ["mongodb", "conformance-mongodb", "headless-holder"]
+STORAGE_APPS = ["mongodb", "conformance-mongodb"]
+# Apps whose volume `fly-down KEEP_DATA=yes` also keeps: the Mongo apps plus the
+# headless holder (sealed credential store + WSCD keys). The holder is NOT a
+# STORAGE_APP: storage clear / status are Mongo-data operations and must not
+# destroy a holder's keys.
+KEEP_DATA_APPS = STORAGE_APPS + ["headless-holder"]
 VOLUME_SIZE_GB = 1
 
 
@@ -213,17 +218,19 @@ WMP_ENGINE_COMPONENT = {
 # The headless holder (siros-wallet-core engine-adapter-headless): the
 # organization's credential custodian — the engine with policy and a WSCD
 # in place of a screen (the headless design v0.3's first milestone).
-# Two ports: the WMP surface (8780, internal — the same binding as the
-# wmp-engine's) and the admin/presenter API (8781, public — the
-# relay's drive surface: /join, /keys/generate, /store/credentials,
-# /present). Image-gated like wmp-engine so an environment opts in
+# Two ports, BOTH internal (6PN): the WMP surface (8780 — the same
+# binding as the wmp-engine's) and the admin/presenter API (8781:
+# /join, /keys/generate, /store/credentials, /present). The admin API
+# has no inbound authentication and drives a credential holder, so it is
+# never on the public edge; the round operator reaches it over the
+# private network (`fly proxy 8781 -a <holder app>`). Image-gated like wmp-engine so an environment opts in
 # per redeploy via its images: block. The volume mounts at /data/holder
 # for the sealed credential store and the WSCD keys.
 HEADLESS_HOLDER_COMPONENT = {
     "name": "headless-holder",
     "ports": [
         {"internal": 8780, "public": False},
-        {"internal": 8781, "public": True},
+        {"internal": 8781, "public": False},
     ],
     "checks": "/healthz",
     "mount": {"volume": volume_name("headless-holder"), "destination": "/data/holder"},
@@ -349,6 +356,15 @@ CONFORMANCE_COMPONENTS = [
         "internal_check": {"type": "http", "port": 3001, "path": "/health"},
     },
 ]
+
+
+def lifecycle_component_names() -> list:
+    """component_names() plus the image-gated optional components. fly-down /
+    stop / start walk this, so an optional component's app - the headless
+    holder's volume holds its WSCD keys - is destroyed, kept or stopped with
+    the rest instead of orphaned. Callers skip apps that do not exist."""
+    optional = [WMP_ENGINE_COMPONENT, WRPAC_REGISTRAR_COMPONENT, HEADLESS_HOLDER_COMPONENT]
+    return component_names() + [c["name"] for c in optional]
 
 
 def component_names(include_conformance: bool = True) -> list:
