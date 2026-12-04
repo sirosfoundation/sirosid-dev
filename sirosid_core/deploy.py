@@ -821,12 +821,13 @@ def deploy_component(ctx: DeployContext, comp: dict):
             # the TRUST evaluation's (its client validation demands
             # subject==resource — the consent query's holder-vs-claims split
             # 400s there, found live 2026-12-04). The holder hardcodes
-            # {url}/v1/evaluate while go-trust serves /evaluation — the
-            # '#'-fragment closes the gap: the fragment never goes on the
-            # wire, so the request lands on /evaluation exactly. The
-            # holder's own fix (a configurable consent path) retires the
-            # trick.
-            "--env", f"HOLDER_PDP_URL=http://{naming.addr('pdp', 'http')}/evaluation#",
+            # {url}/v1/evaluate while go-trust serves /evaluation. From
+            # holder v0.1.4 (wallet-core #190) the URL's #fragment names
+            # the route: the fragment never goes on the wire, the request
+            # lands on /evaluation. (v0.1.3 and older ignore the fragment
+            # and need the path-plus-empty-fragment form; this pin and
+            # gdc.yaml's headless-holder pin move together.)
+            "--env", f"HOLDER_PDP_URL=http://{naming.addr('pdp', 'http')}#evaluation",
             # The engine's trust side: the same proxy shape the wmp-engine
             # reads (Config::from_env reads ENGINE_* for the embedded
             # engine-server's own PDP).
