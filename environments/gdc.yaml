@@ -601,8 +601,8 @@ images:
   # Image-gated like wmp-engine: this pin is what makes `make fly-up
   # ENV=gdc` deploy it at all. Build from the sibling siros-wallet-core
   # checkout @ main (the holder crate merged, #174/#175):
-  #   docker build -f Dockerfile.headless -t registry.fly.io/sirosid-gdc-headless-holder:v0.1.1 .
-  #   docker push registry.fly.io/sirosid-gdc-headless-holder:v0.1.1
+  #   docker build -f Dockerfile.headless -t registry.fly.io/sirosid-gdc-headless-holder:v0.1.2 .
+  #   docker push registry.fly.io/sirosid-gdc-headless-holder:v0.1.2
   # 2026-12-03: the first cut (v0.1.0) — the presenter leg for the
   # acceptance round. The production follow-ups (the PKCS#11 plugin, the
   # full DCQL matcher, the machine-grant issuance) ride the next pins.
@@ -614,7 +614,18 @@ images:
   # /keys/sign surface (the custodian's raw ES256 for the orchestration's
   # 7.5.1 proof), and real 500s on the admin API's refusals. The v0.1.1
   # build is wallet-core main b7785b8.
-  headless-holder: registry.fly.io/sirosid-gdc-headless-holder:v0.1.1
+  # 2026-12-04: v0.1.1 -> v0.1.2 (wallet-core #183 — the seal's own
+  # ECDH-ES key): the sealed store could neither seal (jose-rs refuses
+  # a JWK without alg; the WSCD's public half carries none) nor unseal
+  # (ECDH-ES needs the private half), and the WSCD's per-call generate
+  # would have orphaned the store at every boot. v0.1.2 (wallet-core
+  # main bd49f619's lineage, the seal at merge 27d94d26) carries the
+  # seal's OWN pair — alg pinned, use enc, the private half in its own
+  # 0600 file beside the store (HOLDER_SEAL_PATH, default the store's
+  # sibling), load-or-create with the create-race guard — and the
+  # container fix the CI probe forced (the pre-made /data/holder for
+  # the nonroot user).
+  headless-holder: registry.fly.io/sirosid-gdc-headless-holder:v0.1.2
   # 2026-12-02: v0.3.9 -> v0.8.0 (wallet-core #170 — the did:mls release):
   # the new-shape acceptance round (business-wallet-design.md §3, the
   # operator's directive) presents the EBW-OID with
