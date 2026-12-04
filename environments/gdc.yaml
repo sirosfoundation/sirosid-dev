@@ -774,6 +774,13 @@ trusted_verifiers:
   - https://siros-multipaz-verifier.fly.dev
   - https://geneva2026.mdoc.online
   - https://sirosid-yitbarek-vc-verifier.fly.dev
+  # The WE BUILD pilot's counterpart QTSP (Cleverbase's erds-wb sandbox),
+  # the CS-15 8.3 proofing leg's verifier: the onboarding's armed request
+  # carries the x509_hash client_id (the QTSP cert's hash identity,
+  # onb-23a7e671b4c2482546fb3feeeeadde7e, 2026-12-04). Without it the
+  # holder's verifier-trust evaluation denies and the presentation flow
+  # refuses at -31006.
+  - x509_hash:Kh5otZVorg9029W8m40wPRa0azxV8f-rA7NNI8_HgVY
   # Google's public DC API test site, for browser-initiated presentation
   # testing. Written as the plain origin because that is what a whitelist
   # match actually compares against: an unsigned DC API request carries no
