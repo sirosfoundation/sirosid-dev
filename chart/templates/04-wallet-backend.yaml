@@ -38,6 +38,15 @@ as:
   default_max_tac: rwlid
   external_url: https://{{ include "siros-id.hostname.walletBackend" . }}
   issuer: https://{{ include "siros-id.hostname.walletBackend" . }}
+# The AuthZEN proxy's query authorizer: with rules_file set, the SPOCP
+# authorizer loads THIS file instead of the compiled DefaultWalletRules —
+# so the file must carry the default-shaped key-material allow itself
+# (the corpus's first authzen rule) beside the holder's disclosure rule.
+# Without it the proxy denies every authzen query the defaults used to
+# allow (the trust evaluations) — the fail-closed inverse of the 403 the
+# headless holder's consent hit (2026-12-04).
+authzen_proxy:
+  rules_file: /as-rules/as-rules.rules
 trust:
   pdp_url: {{ .Values.pdp.externalUrl | quote }}
   registry_url: https://{{ include "siros-id.hostname.walletBackend" . }}/registry
@@ -151,14 +160,14 @@ metadata:
   {{- include "siros-id.annotations" (list . (dict)) | nindent 2 }}
 data:
   as-rules.rules: |-
-    ; --- The headless holder's disclosure consent (2026-12-04) ---
-    ; The business-wallet holder's consent query: the subject names the
-    ; holder's flow, the resource the claims it asks to disclose, the
-    ; action 'disclose'. The authorizer's DefaultWalletRules allow only
-    ; the key-material evaluation actions; the consent query's shape
-    ; (action disclose, resource type claims) needs an explicit rule —
-    ; in the default rules' own syntax (the bare (tenant)/(id) forms —
-    ; the (*)) wildcard form does not match the starform semantics).
+    ; --- The AuthZEN query rules (2026-12-04) ---
+    ; The proxy's SPOCP authorizer loads this file (authzen_proxy.rules_file)
+    ; instead of the compiled DefaultWalletRules — so the file carries BOTH:
+    ; the default-shaped key-material evaluation allow (the trust calls:
+    ; the engine's credential-verifier et al, in the house syntax — the
+    ; bare (tenant)/(id) forms, the (* set ...) alternation) and the
+    ; headless holder's disclosure-consent allow below it.
+    (authzen (tenant) (action (* set credential-issuer credential-verifier wallet-provider pid-provider mdl-issuer mdoc-reader-auth mdoc-issuer-auth)) (resource (type (* set jwk x5c x509_san_dns kid)) (id)) (subject (type key) (id)))
     (authzen (tenant) (action disclose) (resource (type claims) (id)) (subject (type key) (id)))
 
     ; --- Shape A: acr present ---
