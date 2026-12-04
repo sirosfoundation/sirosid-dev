@@ -841,7 +841,13 @@ def deploy_component(ctx: DeployContext, comp: dict):
             issuer=f"https://{naming.host('wallet-proxy')}",
         )
         (out_dir / "enginePdpToken").write_text(token)
-        fly.import_secrets(app, {"ENGINE_PDP_TOKEN": token})
+        # BOTH PDP callers ride the same bearer: the embedded engine's
+        # trust evaluation (ENGINE_PDP_TOKEN) and the holder's own
+        # disclosure-consent call (HOLDER_PDP_TOKEN) — the 13:10 live run
+        # proved them two distinct paths: the trust call 200s with the
+        # engine token while the consent call 401s (the holder's policy
+        # path reads its own env, unset until this line).
+        fly.import_secrets(app, {"ENGINE_PDP_TOKEN": token, "HOLDER_PDP_TOKEN": token})
         deploy_args += [
             # Bearer validation: the JWKS over 6PN, the issuer as the AS
             # stamps it (the proxy origin) — the same shape wmp-engine
