@@ -829,6 +829,25 @@ def deploy_component(ctx: DeployContext, comp: dict):
             # the round operator sets it before the join.
             "--env", f"HOLDER_PARTICIPANT_ID={spec.headless_holder_participant_id}",
         ]
+        # The proxy routes' TAC bearer — the same mint as wmp-engine's
+        # (the holder's embedded engine evaluates verifier trust through
+        # the same /v1/evaluate proxy; without it the call 401s and the
+        # presentation flow dies at the verifier-trust step with a bare
+        # -31006 — found live 2026-12-04: the wallet-backend's auth log
+        # naming missing_or_malformed_bearer_token from the holder's IP,
+        # with no evaluation ever reaching the PDP).
+        token = mint_engine_pdp_token(
+            (pki_dir / "signing_ec_private.pem").read_text(),
+            issuer=f"https://{naming.host('wallet-proxy')}",
+        )
+        (out_dir / "enginePdpToken").write_text(token)
+        fly.import_secrets(app, {"ENGINE_PDP_TOKEN": token})
+        deploy_args += [
+            # Bearer validation: the JWKS over 6PN, the issuer as the AS
+            # stamps it (the proxy origin) — the same shape wmp-engine
+            # reads (the embedded engine's Config::from_env).
+            "--env", f"ENGINE_AS_JWKS_URL=http://{backend_http}/auth/.well-known/jwks.json",
+        ]
     elif name == "wallet-frontend":
         conf_path = out_dir / "wallet-frontend.conf"
         conf_path.write_text(wallet_frontend_conf(env, conformance, naming, env_admin=spec.env_admin))
