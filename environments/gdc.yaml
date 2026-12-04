@@ -601,8 +601,8 @@ images:
   # Image-gated like wmp-engine: this pin is what makes `make fly-up
   # ENV=gdc` deploy it at all. Build from the sibling siros-wallet-core
   # checkout @ main (the holder crate merged, #174/#175):
-  #   docker build -f Dockerfile.headless -t registry.fly.io/sirosid-gdc-headless-holder:v0.1.2 .
-  #   docker push registry.fly.io/sirosid-gdc-headless-holder:v0.1.2
+  #   docker build -f Dockerfile.headless -t registry.fly.io/sirosid-gdc-headless-holder:v0.1.3 .
+  #   docker push registry.fly.io/sirosid-gdc-headless-holder:v0.1.3
   # 2026-12-03: the first cut (v0.1.0) — the presenter leg for the
   # acceptance round. The production follow-ups (the PKCS#11 plugin, the
   # full DCQL matcher, the machine-grant issuance) ride the next pins.
@@ -625,7 +625,17 @@ images:
   # sibling), load-or-create with the create-race guard — and the
   # container fix the CI probe forced (the pre-made /data/holder for
   # the nonroot user).
-  headless-holder: registry.fly.io/sirosid-gdc-headless-holder:v0.1.2
+  # 2026-12-04: v0.1.2 -> v0.1.3 (wallet-core #189 + #188 — the round's
+  # live findings): the placeholder match reads the DCQL's FIRST
+  # credential query (the format/meta/id at credentials[0], OpenID4VP
+  # 1.0 6.1) and the selection NAMES the query id — the empty
+  # credential_query_id was the constant behind all four refused
+  # presents (the engine's required-query check, 6.4.2, answered
+  # no_matching_credential on every DCQL present); and the join's wire
+  # contract — the endpoint used as named (wmp-invitation 2.2, never
+  # the doubled /wmp/wmp) and the create in the negotiable shape (the
+  # version, the participant, the flows capability, security tls).
+  headless-holder: registry.fly.io/sirosid-gdc-headless-holder:v0.1.3
   # 2026-12-02: v0.3.9 -> v0.8.0 (wallet-core #170 — the did:mls release):
   # the new-shape acceptance round (business-wallet-design.md §3, the
   # operator's directive) presents the EBW-OID with
