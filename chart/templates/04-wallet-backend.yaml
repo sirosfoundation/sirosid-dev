@@ -151,6 +151,15 @@ metadata:
   {{- include "siros-id.annotations" (list . (dict)) | nindent 2 }}
 data:
   as-rules.rules: |-
+    ; --- The headless holder's disclosure consent (2026-12-04) ---
+    ; The business-wallet holder's consent query: the subject names the
+    ; holder's flow, the resource the claims it asks to disclose, the
+    ; action 'disclose'. Without an authzen rule the SPOCP authorizer
+    ; denies every authzen query (the corpus below carries only the
+    ; token-shape rules) and the presentation flow dies at the consent
+    ; step with the proxy's 403 'query not authorized'.
+    (authzen (tenant (*)) (action disclose) (resource (type claims) (id (*))) (subject (type key) (id (*))))
+
     ; --- Shape A: acr present ---
     (token (acr (*)) (aud (*)) (sub (*)) (tac r))
     (token (acr (*)) (aud (*)) (sub (*)) (tac l))
