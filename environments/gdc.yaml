@@ -1065,6 +1065,17 @@ values:
           status-list-signer:
             description: "Status-list signer: allow-all until the vc registry serves discoverable signing keys"
             registries: [always-trusted]
+          # The headless holder's disclosure consent (2026-12-04, the CS-15
+          # 8.3 proofing leg): the org allows its holder to disclose the
+          # EBW-OID's claims to the whitelisted verifier — the consent query
+          # (action 'disclose', the holder's flow as the subject, the claims
+          # as the resource) is an ORG POLICY ALLOW, not a trust-registry
+          # lookup, so it rides the always-trusted registry exactly as the
+          # status-list-signer does. The trust side stays untouched: the
+          # verifier's own evaluation still runs the real registries.
+          disclose:
+            description: "The headless holder's disclosure consent: the org's allow for its holder's credential-claims disclosure (the 8.3 proofing)"
+            registries: [always-trusted]
           credential-verifier:
             description: "Verifier access: return the verified dNSName of the verifier"
             registries: *real-registries

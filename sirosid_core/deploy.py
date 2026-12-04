@@ -816,7 +816,17 @@ def deploy_component(ctx: DeployContext, comp: dict):
             # The consent policy: go-trust's /v1/evaluate (the engine's
             # trust side AND the holder's disclosure decisions — the
             # same go-trust instance, the same rule corpus).
-            "--env", f"HOLDER_PDP_URL=http://{backend_http}",
+            # The consent policy goes DIRECT to the PDP (go-trust), not
+            # through wallet-backend's /v1/evaluate proxy: that surface is
+            # the TRUST evaluation's (its client validation demands
+            # subject==resource — the consent query's holder-vs-claims split
+            # 400s there, found live 2026-12-04). The holder hardcodes
+            # {url}/v1/evaluate while go-trust serves /evaluation — the
+            # '#'-fragment closes the gap: the fragment never goes on the
+            # wire, so the request lands on /evaluation exactly. The
+            # holder's own fix (a configurable consent path) retires the
+            # trick.
+            "--env", f"HOLDER_PDP_URL=http://{naming.addr('pdp', 'http')}/evaluation#",
             # The engine's trust side: the same proxy shape the wmp-engine
             # reads (Config::from_env reads ENGINE_* for the embedded
             # engine-server's own PDP).
