@@ -154,11 +154,12 @@ data:
     ; --- The headless holder's disclosure consent (2026-12-04) ---
     ; The business-wallet holder's consent query: the subject names the
     ; holder's flow, the resource the claims it asks to disclose, the
-    ; action 'disclose'. Without an authzen rule the SPOCP authorizer
-    ; denies every authzen query (the corpus below carries only the
-    ; token-shape rules) and the presentation flow dies at the consent
-    ; step with the proxy's 403 'query not authorized'.
-    (authzen (tenant (*)) (action disclose) (resource (type claims) (id (*))) (subject (type key) (id (*))))
+    ; action 'disclose'. The authorizer's DefaultWalletRules allow only
+    ; the key-material evaluation actions; the consent query's shape
+    ; (action disclose, resource type claims) needs an explicit rule —
+    ; in the default rules' own syntax (the bare (tenant)/(id) forms —
+    ; the (*)) wildcard form does not match the starform semantics).
+    (authzen (tenant) (action disclose) (resource (type claims) (id)) (subject (type key) (id)))
 
     ; --- Shape A: acr present ---
     (token (acr (*)) (aud (*)) (sub (*)) (tac r))
