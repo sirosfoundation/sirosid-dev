@@ -601,8 +601,8 @@ images:
   # Image-gated like wmp-engine: this pin is what makes `make fly-up
   # ENV=gdc` deploy it at all. Build from the sibling siros-wallet-core
   # checkout @ main (the holder crate merged, #174/#175):
-  #   docker build -f Dockerfile.headless -t registry.fly.io/sirosid-gdc-headless-holder:v0.1.3 .
-  #   docker push registry.fly.io/sirosid-gdc-headless-holder:v0.1.3
+  #   docker build -f Dockerfile.headless -t registry.fly.io/sirosid-gdc-headless-holder:v0.1.4 .
+  #   docker push registry.fly.io/sirosid-gdc-headless-holder:v0.1.4
   # 2026-12-03: the first cut (v0.1.0) — the presenter leg for the
   # acceptance round. The production follow-ups (the PKCS#11 plugin, the
   # full DCQL matcher, the machine-grant issuance) ride the next pins.
@@ -635,7 +635,19 @@ images:
   # contract — the endpoint used as named (wmp-invitation 2.2, never
   # the doubled /wmp/wmp) and the create in the negotiable shape (the
   # version, the participant, the flows capability, security tls).
-  headless-holder: registry.fly.io/sirosid-gdc-headless-holder:v0.1.3
+  # 2026-12-04: v0.1.3 -> v0.1.4 (wallet-core #190 — the consent's
+  # profile reshape): go-trust is a TRUST REGISTRY — the AuthZEN Trust
+  # Registry Profile validates subject.id == resource.id on every
+  # evaluation surface, and the consent's holder-vs-claims split was
+  # refused by the profile's own validation (the round's fourth-cut
+  # finding). The reshape puts the flow's id on both sides (the subject
+  # IS the disclosing flow; the resource carries the same id under the
+  # claims type, the claims and purpose as its members) — the org's
+  # disclose policy allows the action. The PDP endpoint's path is
+  # configurable now (HOLDER_PDP_URL's fragment names the route),
+  # retiring the deploy-side fragment trick. The go-spocp consent PDP
+  # is the filed follow-up (the design's real intent).
+  headless-holder: registry.fly.io/sirosid-gdc-headless-holder:v0.1.4
   # 2026-12-02: v0.3.9 -> v0.8.0 (wallet-core #170 — the did:mls release):
   # the new-shape acceptance round (business-wallet-design.md §3, the
   # operator's directive) presents the EBW-OID with
