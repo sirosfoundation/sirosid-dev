@@ -214,9 +214,14 @@ users:
     # verbatim under the scope named by the key - see users.go Attestations.
     attestations:
       ebw_oid:
-        # The EUID (the rulebook's primary form, DS001 EBW-OID 3.2), in the same
-        # ISO 6523 form as the wmp.sender: the CS-15 Interface-4 check compares them.
-        id: "ebcore:iso6523:0007:5595421925"
+        # The EUID (the rulebook's primary form, DS001 EBW-OID 3.2) — the BARE
+        # ISO 6523 8062 form <CC><issuer-ref>.<number>, the form erds-wb's
+        # extraction matches against the subscriber_id (Jochen's reading,
+        # 2026-12-05: rb-ebwoid, country SE, ICD 0007, number after the dot).
+        # The full ebcore:iso6523:0007: prefixed form stays in `euid` above
+        # (the CS-15 Interface-4 wmp.sender comparison) — the credential's
+        # matched `id` claim carries the bare form.
+        id: "SEBOLAG.5595421925"
         name: "SIROS Foundation AB"
         attestation_legal_category: "PUB-EAA"
         issuing_authority: "Bolagsverket"
