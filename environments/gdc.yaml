@@ -269,7 +269,17 @@ images:
   # Rollback: revert BOTH the image and the config together — registry.fly.io/sirosid-gdc-siros-verifier:v0.1.2 AND the
   # removal of status_list_key_source (the key does not exist before v0.1.3; its deny-unknown-fields parser fails at
   # startup on the v0.1.2 image). The image and the config move as one unit in both directions.
-  siros-verifier: registry.fly.io/sirosid-gdc-siros-verifier:v0.1.3
+  # 2026-12-06: re-pinned to the released siros-verifier-core v0.3.0 — the CS-15 §5.6 audience-binding release carrying
+  # 0490c82 (the client_id + nonce pass-through: the tunnelbana flow-start form's fields flow into the signed JAR, so the
+  # wallet's KB binds its aud to the consignment session's id and its nonce to the session's challenge — the §5.6
+  # assertion's audience pair), the WMP surface (the responder core, the relay leg, the message channel, the invite gate),
+  # and the wallet-core 0.5.0 re-pin (the X.509 MLS credential). Source image
+  # ghcr.io/sirosfoundation/siros-verifier-core@sha256:f8b55c6d96f935eff314b3fa979de76657cbe13e0263b0d2561173f2dce7cc77
+  # (release-verified: non-root, signed SBOMs), mirrored into the Fly registry as digest
+  # sha256:11f89ed768e85f717ff2fac532950ba51e1fc76b4976121c02a688763e94000f. Config: additive only (the v0.1.3 config
+  # is compatible — no image+config coupling on this bump). No build. The *-core-* verifier is the primary from
+  # here on (the operator's directive, 2026-12-06: the SUNET/vc versions remain deployed but are no longer the focus).
+  siros-verifier: registry.fly.io/sirosid-gdc-siros-verifier:v0.3.0
 
   # Pinned here rather than in values-fly.yaml because that file is shared by
   # every Fly environment and this is gdc's pin, not a vetted default for all
