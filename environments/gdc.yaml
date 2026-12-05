@@ -601,8 +601,8 @@ images:
   # Image-gated like wmp-engine: this pin is what makes `make fly-up
   # ENV=gdc` deploy it at all. Build from the sibling siros-wallet-core
   # checkout @ main (the holder crate merged, #174/#175):
-  #   docker build -f Dockerfile.headless -t registry.fly.io/sirosid-gdc-headless-holder:v0.1.5 .
-  #   docker push registry.fly.io/sirosid-gdc-headless-holder:v0.1.5
+  #   docker build -f Dockerfile.headless -t registry.fly.io/sirosid-gdc-headless-holder:v0.1.6 .
+  #   docker push registry.fly.io/sirosid-gdc-headless-holder:v0.1.6
   # 2026-12-03: the first cut (v0.1.0) — the presenter leg for the
   # acceptance round. The production follow-ups (the PKCS#11 plugin, the
   # full DCQL matcher, the machine-grant issuance) ride the next pins.
@@ -656,7 +656,7 @@ images:
   # round declined silently: the PDP's log reading 'trust decision:
   # allow' while the holder completed {declined: true}. The parser
   # now reads every form.
-  headless-holder: registry.fly.io/sirosid-gdc-headless-holder:v0.1.5
+  headless-holder: registry.fly.io/sirosid-gdc-headless-holder:v0.1.6
   # 2026-12-02: v0.3.9 -> v0.8.0 (wallet-core #170 — the did:mls release):
   # the new-shape acceptance round (business-wallet-design.md §3, the
   # operator's directive) presents the EBW-OID with
