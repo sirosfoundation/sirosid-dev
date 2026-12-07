@@ -59,7 +59,12 @@ name = "ui"
   # presentation. All four signed claims are selectively disclosable
   # (rb-sca-card-dpc §3.1); the query asks for the network (the
   # payment-relevant check) and the credential identifier.
-  dcql = { credentials = [ { id = "sca_card_dpc", format = "dc+sd-jwt", meta = { vct_values = ["https://webuildconsortium.eu/sca/sca-card-dpc/1.0"] }, claims = [ { path = ["network"] }, { path = ["credential_id"] } ] } ] }
+  # The vct_values are the superset: the WE BUILD base type AND the
+  # realeyes issuer's host-bound vct (the rulebook's issuer-specific-vct
+  # model - the credentials issued from the realeyes deployment carry the
+  # issuer's own vct extending the base; siros-issuer-core #64's route
+  # serves the type metadata at that path).
+  dcql = { credentials = [ { id = "sca_card_dpc", format = "dc+sd-jwt", meta = { vct_values = ["https://webuildconsortium.eu/sca/sca-card-dpc/1.0", "https://sirosid-realeyes-siros-issuer.fly.dev/credentials/sca/card/1.0"] }, claims = [ { path = ["network"] }, { path = ["credential_id"] } ] } ] }
 
   [[frontend.config.presets]]
   id = "ts12_pid_family_name"
