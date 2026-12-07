@@ -182,6 +182,28 @@ deployment's entry is the §4.3.1 payment rather than the
 the full payment flow (the bank-issued `urn:eu.europa.ec.eudi:pid:1/qes_authorization`
 surface) are the follow-up.
 
+**Live verification status (2026-12-07, the deploy of PR #206).** Driven
+end to end against the live app: the arm serves the §4.2 entry on every
+request; the holder's engine admits it, evaluates the verifier trusted
+(the shared leaf's `x509_hash`), matches the gdc PID, and its presenter
+binds the complete §3.6 KB — `transaction_data_hashes` equal to the
+SHA-256 digests of the served entries (byte-verified), the `sha-256` alg,
+a fresh `jti`, the echoed `response_mode`, and the `amr` pair from
+`HOLDER_AMR_FACTORS`. `sdjwt::verify` accepts that exact presentation
+with the exact session parameters (reproduced against the verifier-core
+@ feed256 source): vct, issuer, holder key, status reference and the
+transaction-binding evidence (`transaction_jti`/`transaction_response_mode`/
+`transaction_amr`) all verify. The flow's last mile — the verifier's
+"requested claim family_name was not disclosed" refusal — is the
+holder-side placeholder matcher's known gap (the "full DCQL matcher"
+follow-up in the holder's own design): the match step leaves
+`VpSelection.disclosed_claims` empty and the presenter selects no
+disclosures, so any query with a `claims` member presents zero of them.
+Until the wallet-core matcher lands, a claims-bearing arm cannot complete
+against the headless holder (the §3.6 mechanism itself is proven above,
+and the verifier-side checks are exercised all the way to the claims
+rule).
+
 ## Current limits
 
 This is a test deployment of a service that is not production-ready. Protocol
