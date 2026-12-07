@@ -362,6 +362,51 @@ EOF
     fi
 fi
 
+if [ -n "${SCA_ISSUER_HOST:-}" ]; then
+    if [ ! -f "${PKI_DIR}/sca_issuer_ec_private.pem" ]; then
+        echo "Generating EC P-256 TS12 SCA issuer signing key..."
+        openssl ecparam -name prime256v1 -genkey -noout -out /tmp/sca_issuer_ec_raw.pem
+        openssl pkcs8 -topk8 -nocrypt -in /tmp/sca_issuer_ec_raw.pem -out "${PKI_DIR}/sca_issuer_ec_private.pem"
+        chmod a+r "${PKI_DIR}/sca_issuer_ec_private.pem"
+        rm -f /tmp/sca_issuer_ec_raw.pem
+    fi
+    # The Document Signer leaf: a URI SAN naming this issuer's public URL -
+    # wallets and the PDP derive the SD-JWT issuer identity from the DS
+    # certificate's URI SAN (the realeyes deployment's shape).
+    if [ ! -f "${PKI_DIR}/sca_issuer_ec.crt" ]; then
+        echo "Issuing EC TS12 SCA issuer certificate..."
+        cat > /tmp/sca_issuer_ec.conf <<EOF
+[req]
+default_bits       = 256
+prompt             = no
+default_md         = sha256
+distinguished_name = dn
+
+[dn]
+C  = SE
+ST = Test
+L  = E2E Testing
+O  = Wallet E2E Test
+OU = SIROS TS12 SCA Issuer
+CN = E2E Test SIROS TS12 SCA Issuer
+EOF
+        cat > /tmp/sca_issuer_ec.ext <<EOF
+authorityKeyIdentifier=keyid,issuer
+basicConstraints=CA:FALSE
+keyUsage = digitalSignature, nonRepudiation
+subjectAltName = @alt_names
+
+[alt_names]
+URI.1 = https://${SCA_ISSUER_HOST}
+EOF
+        openssl req -new -key "${PKI_DIR}/sca_issuer_ec_private.pem" -out /tmp/sca_issuer_ec.csr -config /tmp/sca_issuer_ec.conf
+        openssl x509 -req -in /tmp/sca_issuer_ec.csr -CA "${PKI_DIR}/rootCA.crt" -CAkey "${PKI_DIR}/rootCA.key" \
+            -CAcreateserial -out "${PKI_DIR}/sca_issuer_ec.crt" -days 730 -sha256 -extfile /tmp/sca_issuer_ec.ext
+        cat "${PKI_DIR}/sca_issuer_ec.crt" "${PKI_DIR}/rootCA.crt" > "${PKI_DIR}/sca_issuer_ec_chain.pem"
+        rm -f /tmp/sca_issuer_ec.csr /tmp/sca_issuer_ec.conf /tmp/sca_issuer_ec.ext
+    fi
+fi
+
 if [ -f "${PKI_DIR}/wallet_provider_ec_private.pem" ]; then
     echo "EC wallet-provider key pair already exists, skipping."
 else

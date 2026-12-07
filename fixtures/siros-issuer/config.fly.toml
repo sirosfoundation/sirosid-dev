@@ -1,0 +1,104 @@
+# siros-issuer-core on Fly for the gdc environment: the TS12 SCA issuer —
+# the dedicated instance serving EC TS12's §2.2 attestations (the SCA-IBAN,
+# the SCA-Card DPC, the SCA-User) on their gdc-instance vcts, per the
+# operator's directives: only siros-issuer-core as the TS12 issuer; no
+# VCTs vendored into deployments (the TS11 catalogue resolves them); no
+# realeyes; no SUNET/vc; no TS12 credential data in the issuer-core repo
+# beyond unit tests. Shape proven by the realeyes environment's config
+# (sirosid-realeyes/fixtures/siros-issuer/config.fly.toml) and
+# siros-issuer-core's own harnesses; the ZK layer is ABSENT here — the SCA
+# types are plain SD-JWT VC (dc+sd-jwt), no nym_auth mdoc rulebook, no
+# circuits, no seed delivery.
+#
+# Values are injected by fly-up (${VAR} substitution, same as
+# fixtures/siros-verifier/proxy.fly.toml); the Document Signer key (a JWK
+# converted from the PKI PEM at deploy) and its chain remain Fly secrets.
+
+[issuer]
+url = "${SIROS_ISSUER_BASE_URL}"
+# Fly's private network (6PN) carries the PDP and the status stub in plain
+# HTTP; TLS still terminates at Fly's edge for every public URL.
+allow_insecure_url = true
+
+[service]
+bind = "0.0.0.0:8080"
+
+[authorization]
+# The TS12 device flow mints pre-authorized offers (the QR the operator
+# scans): no browser handoff is configured, and the pre-authorized grant's
+# client-auth posture is "optional" (the realeyes deployment's reasoning:
+# the device's engine sends no client auth on this grant; private_key_jwt
+# /WIA is accepted when presented).
+pre_authorized_client_auth = "optional"
+
+# The wallet engines homed on gdc send OAuth-Client-Attestation headers on
+# every token request; mode "" accepts the etsi (x5c) or ietf (iss/JWKS)
+# WIA shape (the realeyes deployment's posture — the evaluator trusts WIAs
+# whose issuer the PDP permits under action wallet_provider).
+[authorization.attestation.wallet]
+mode = ""
+
+# The TS12 scopes: one per §2.2 flavor, each naming its gdc-instance vct —
+# the TS11 per-deployment publication model (the type's CONTENT from the
+# catalogue, the vct ADDRESS this deployment's own). The registry publishes
+# the three SCA VCTMs vct'd to this instance (the schema-page entries
+# naming this deployment's document URIs); until then the scopes map to
+# nothing resolvable and issuance fails closed — the configuration is
+# ready, the types go live when the catalogue serves them.
+[authorization.scopes]
+sca_card_dpc = "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/card/1.0"
+sca_iban = "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/iban/1.0"
+sca_user = "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/user/1.0"
+
+[signing]
+# The Document Signer: a dedicated identity off this environment's rootCA
+# (create-pki.sh's sca_issuer_ec*), with a URI SAN naming this issuer's
+# public URL. jwk_path wants a JWK (the service's parser): the deploy
+# converts the PKI private PEM to a JWK (same key, so the x5chain
+# matches) and mounts it as a secret; the chain stays PEM.
+jwk_path = "/etc/siros-issuer/signing.jwk"
+cert_chain_path = "/etc/siros-issuer/sca_issuer_ec_chain.pem"
+
+[issuance]
+credential_validity_seconds = 3600
+access_token_ttl_seconds = 300
+c_nonce_ttl_seconds = 300
+# The response-level credential_metadata carries the display members around
+# the SD-JWT: the wallets render the card from it (the realeyes deployment's
+# posture — issuer-core #41, REQUIRES >= 0.3.0; the pinned image is v0.9.0).
+emit_credential_metadata_on_response = true
+
+[session]
+default_ttl_seconds = 300
+max_ttl_seconds = 3600
+retention_after_final_seconds = 86400
+
+# THE TS11 CATALOGUE — the VCTs come from here, never vendored (the
+# operator's rule). The mirror names the registry's PAGINATED SCHEMA PAGE
+# (issuer-core fetch.rs: the walk ?offset=&limit=64, the SchemaMeta
+# entries with their schemaURIs; the documents fetch at each entry's
+# declared URI). The three SCA VCTMs publish vct'd to this instance —
+# adding them to the catalogue IS the deployment change (the issuer-core
+# design's G5: "adding a credential type requires no code change").
+[catalog]
+mirrors = ["https://registry.siros.org/schemas"]
+refresh_seconds = 300
+
+[pdp]
+url = "${SIROS_ISSUER_PDP_ENDPOINT}"
+
+# The status pair's stub half: sirosid-gdc-siros-status (the same
+# LOCAL-TEST-ONLY stub the realeyes pair runs — fixtures/siros-issuer/
+# status-stub/). The issuer fails closed without an allocator (the
+# NoAllocator rule): every credential request refused. The stub stands in
+# for siros-status-service exactly as on realeyes — fine for the device
+# test; point at the real service when revocation must survive a restart.
+[status_service]
+as_url = "${SIROS_ISSUER_STATUS_INTERNAL_URL}"
+ingestion_url = "${SIROS_ISSUER_STATUS_INTERNAL_URL}"
+
+[rate_limit]
+offer_per_minute = 60
+credential_per_minute = 60
+token_per_minute = 60
+challenge_per_minute = 60

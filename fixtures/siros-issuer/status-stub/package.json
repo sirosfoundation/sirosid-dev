@@ -1,0 +1,11 @@
+{
+  "name": "sirosid-realeyes-status-stub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LOCAL-TEST-ONLY status-list stub for the realeyes environment (vendored from siros-conformance; see status-stub.mjs).",
+  "main": "status-stub.mjs",
+  "dependencies": {
+    "jose": "^6.1.0"
+  }
+}

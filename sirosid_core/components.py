@@ -196,6 +196,31 @@ SIROS_VERIFIER_TS12_COMPONENT = {
     "checks": "/health",
 }
 
+# The TS12 SCA issuer (siros-issuer-core, the Rust issuer): the dedicated
+# gdc instance serving EC TS12's §2.2 attestations on their gdc-instance
+# vcts — the operator's directives name it the ONLY TS12 issuer (no
+# SUNET/vc, no realeyes, no VCTs vendored into deployments: the TS11
+# catalogue resolves them, [catalog] mirrors naming
+# registry.siros.org/schemas). Image-gated like siros-verifier so an
+# environment opts in per redeploy via its images: block. The health
+# route is the service's /healthz. Followed by its status pair: the
+# issuer's fail-closed allocator needs the stub (the same LOCAL-TEST-ONLY
+# status-stub the realeyes pair runs) at test scale.
+SIROS_ISSUER_COMPONENT = {
+    "name": "siros-issuer",
+    "ports": [{"internal": 8080, "public": True}],
+    "checks": "/healthz",
+}
+
+# The status-list stub (fixtures/siros-issuer/status-stub/): PUBLIC
+# because wallets fetch StatusListTokens from its public URL; the issuer
+# calls allocate over 6PN. Image-gated with its issuer pair.
+SIROS_STATUS_COMPONENT = {
+    "name": "siros-status",
+    "ports": [{"internal": 8080, "public": True}],
+    "checks": "/healthz",
+}
+
 # Optional WRPAC/WRPRC registrar (ETSI TS 119 475 / 119 411-8), enabled only by
 # an explicit `wrpac-registrar` image pin like siros-verifier. Serves a
 # siros-wrpac-tool deployment's published public/ directory (the LoTE, the
@@ -275,6 +300,8 @@ def with_optional_components(components: list, images: dict) -> list:
         out = inserted
     for gate, component in (("siros-verifier", SIROS_VERIFIER_COMPONENT),
                             ("siros-verifier-ts12", SIROS_VERIFIER_TS12_COMPONENT),
+                            ("siros-issuer", SIROS_ISSUER_COMPONENT),
+                            ("siros-status", SIROS_STATUS_COMPONENT),
                             ("flow-core", FLOW_CORE_COMPONENT)):
         if gate in images and not any(c["name"] == component["name"] for c in out):
             inserted = []

@@ -504,6 +504,21 @@ images:
   # closed-set default — and #35 the OTel spine). Digest:
   # sha256:071418bb4eaa34dbd6ab0a27fde4c1df90cc0150dca34d0b78a99754b153b7e0.
   flow-core: registry.fly.io/sirosid-gdc-flow-core:local-1795117651
+  # The TS12 SCA issuer (siros-issuer-core v0.9.0, the Rust issuer): the
+  # dedicated instance serving EC TS12's §2.2 attestations on their
+  # gdc-instance vcts. The TS11 catalogue resolves the types ([catalog]
+  # mirrors = registry.siros.org/schemas - the operator's rules: only
+  # issuer-core as the TS12 issuer, no SUNET/vc, no realeyes, no VCTs
+  # vendored into deployments). Source image
+  # ghcr.io/sirosfoundation/siros-issuer-core@sha256:74d273f909c219b2640600ee31e2585d575e51f3f50f2e6008251760637d49b8
+  # (the v0.9.0 release: the to_issuer commitments + the unique store, the
+  # seed-delivery alignment; the #64 vct route serves the type metadata at
+  # the vct path; the #65/#66 catalog rules gate at load), mirrored into
+  # the Fly registry as digest sha256:0d1f3c3d9aa07236dcde443f482ae0c9a39a53a75c54c0204a7074e5d533ff22.
+  # Its status pair: the LOCAL-TEST-ONLY status-list stub (the realeyes
+  # pair's shape - the issuer fails closed without an allocator).
+  siros-issuer: registry.fly.io/sirosid-gdc-siros-issuer:v0.9.0
+  siros-status: registry.fly.io/sirosid-gdc-siros-status:local
   # 2026-11-16: v0.2.9 -> v0.2.15 (the UA fix: engine-adapter-server's
   # reqwest client identifies itself; a UA-less request reads as a bot to
   # verifier-side WAFs and accredify's UAT answered 403 to the
@@ -838,6 +853,11 @@ trusted_issuers:
   # silently dropped). Its DS chain roots in the realeyes test CA, pooled via
   # trusted_verifier_roots.
   - https://sirosid-realeyes-siros-issuer.fly.dev
+  # The TS12 SCA issuer (the gdc siros-issuer-core instance): the dedicated
+  # issuer of the EC TS12 §2.2 attestations. Same root CA as the environment
+  # (the sca_issuer_ec* leaf), so the wallet's trust resolves through the
+  # existing root; the entry names it for the PDP's issuer whitelist.
+  - https://sirosid-gdc-siros-issuer.fly.dev
   # siros-flow-core's EMBEDDED issuer (the additional trusted issuer on this
   # environment): its PIDs/EHICs carry iss = its public URL with the x5c
   # chaining to this environment's rootCA (flow_issuer_ec_chain). Trusting
