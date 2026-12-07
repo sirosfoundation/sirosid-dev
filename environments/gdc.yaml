@@ -322,6 +322,12 @@ images:
   #   flyctl auth docker && docker push registry.fly.io/sirosid-gdc-siros-verifier-ts12:local-<epoch>
   # 2026-12-07: the first cut — the TS12 deployment (the D2 of the TS12
   # landing). Image digest sha256:12d713afb88118b8684a64b7f6e3d3e65e351e767f8fc7f8aebfd4bf46bb84d1.
+  # Live-verified on deploy (docs/SIROS-VERIFIER.md's TS12 section): the
+  # entries ride every arm, the holder binds the full §3.6 KB (verified
+  # against the served entries' digests), and sdjwt::verify accepts the
+  # live presentation. The flow's last mile is the holder's placeholder
+  # matcher (no disclosure selection — the wallet-core "full DCQL matcher"
+  # follow-up), which the next headless-holder pin closes.
   siros-verifier-ts12: registry.fly.io/sirosid-gdc-siros-verifier-ts12:local-1796642402
 
   # Pinned here rather than in values-fly.yaml because that file is shared by
