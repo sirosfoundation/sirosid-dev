@@ -81,7 +81,11 @@ retention_after_final_seconds = 86400
 # adding them to the catalogue IS the deployment change (the issuer-core
 # design's G5: "adding a credential type requires no code change").
 [catalog]
-mirrors = ["https://registry.siros.org/schemas"]
+# The registry's PAGINATED LISTING ENDPOINT — the deployed registry serves
+# the schema page at /api/v1/schemas.json (the /schemas form the config
+# example carried returns 404; the fetcher appends ?offset=&limit=64, and
+# against this URL the pages answer: verified, 37 types).
+mirrors = ["https://registry.siros.org/api/v1/schemas.json"]
 refresh_seconds = 300
 
 [pdp]
