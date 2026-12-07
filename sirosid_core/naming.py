@@ -51,10 +51,10 @@ APPS_PORTS = {
     "pdp": {"http": 8080},
     "siros-verifier": {"http": 9001},
     "siros-verifier-ts12": {"http": 9001},
-    # The TS12 SCA issuer pair (image-gated like siros-verifier): the Rust
-    # issuer and its status-list stub, both on their service defaults.
+    # The TS12 SCA issuer (image-gated like siros-verifier): the Rust
+    # issuer on its service default. Its status service is the shared test
+    # instance (api.t.status.siros.org), not a bundled app.
     "siros-issuer": {"http": 8080},
-    "siros-status": {"http": 8080},
     "wallet-backend": {"http": 8080, "admin": 8081, "engine": 8082},
     # The Rust WMP engine (image-gated, so absent from build_components'
     # default table - see components.WMP_ENGINE_COMPONENT): the port is

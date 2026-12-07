@@ -663,20 +663,6 @@ def deploy_component(ctx: DeployContext, comp: dict):
                 deploy_args += ["--file-secret", f"{mount_path}={secret}"]
             else:
                 deploy_args += ["--file-local", f"{mount_path}={path}"]
-    elif name == "siros-status":
-        # The status-list stub (fixtures/siros-issuer/status-stub/): what the
-        # Rust issuer's fail-closed allocator requirement needs at test scale
-        # (the four-binary siros-status-service is not worth its
-        # Postgres/Redis here). PUBLIC app: wallets fetch StatusListTokens
-        # from STATUS_BASE_URL, so it must be the public https URL even
-        # though the issuer calls allocate over 6PN.
-        deploy_args += [
-            # '::' = Node's dual-stack listen: Fly's 6PN is IPv6-only, and an
-            # IPv4-only bind makes every issuer allocate/token call a
-            # transport error. See status-stub.mjs's STATUS_BIND note.
-            "--env", "STATUS_BIND=:::8080",
-            "--env", f"STATUS_BASE_URL={naming.url(name)}",
-        ]
     elif name == "siros-issuer":
         # The TS12 SCA issuer (siros-issuer-core, the Rust issuer): the
         # dedicated gdc instance. Config rendered from
@@ -1141,7 +1127,11 @@ def _siros_issuer_config(naming: Naming) -> str:
     values = {
         "SIROS_ISSUER_BASE_URL": naming.url("siros-issuer"),
         "SIROS_ISSUER_PDP_ENDPOINT": f"http://{naming.addr('pdp')}/evaluation",
-        "SIROS_ISSUER_STATUS_INTERNAL_URL": f"http://{naming.addr('siros-status')}",
+        # The siros-status-service test instance (the operator's directive:
+        # no status service bundled in the environment — the real service's
+        # shared test deployment; the client builds /token and /allocate on
+        # the base).
+        "SIROS_ISSUER_STATUS_BASE_URL": "https://api.t.status.siros.org",
     }
     fixture = resources.root / "fixtures" / "siros-issuer" / "config.fly.toml"
     text = fixture.read_text()

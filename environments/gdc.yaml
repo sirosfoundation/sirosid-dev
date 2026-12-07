@@ -515,10 +515,11 @@ images:
   # seed-delivery alignment; the #64 vct route serves the type metadata at
   # the vct path; the #65/#66 catalog rules gate at load), mirrored into
   # the Fly registry as digest sha256:0d1f3c3d9aa07236dcde443f482ae0c9a39a53a75c54c0204a7074e5d533ff22.
-  # Its status pair: the LOCAL-TEST-ONLY status-list stub (the realeyes
-  # pair's shape - the issuer fails closed without an allocator).
+  # Its status service: the siros-status-service TEST INSTANCE
+  # (api.t.status.siros.org - the operator's directive: no status service
+  # bundled in this environment; the shared test deployment serves the
+  # allocation).
   siros-issuer: registry.fly.io/sirosid-gdc-siros-issuer:v0.9.0
-  siros-status: registry.fly.io/sirosid-gdc-siros-status:local
   # 2026-11-16: v0.2.9 -> v0.2.15 (the UA fix: engine-adapter-server's
   # reqwest client identifies itself; a UA-less request reads as a bot to
   # verifier-side WAFs and accredify's UAT answered 403 to the

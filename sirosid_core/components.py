@@ -212,15 +212,6 @@ SIROS_ISSUER_COMPONENT = {
     "checks": "/healthz",
 }
 
-# The status-list stub (fixtures/siros-issuer/status-stub/): PUBLIC
-# because wallets fetch StatusListTokens from its public URL; the issuer
-# calls allocate over 6PN. Image-gated with its issuer pair.
-SIROS_STATUS_COMPONENT = {
-    "name": "siros-status",
-    "ports": [{"internal": 8080, "public": True}],
-    "checks": "/healthz",
-}
-
 # Optional WRPAC/WRPRC registrar (ETSI TS 119 475 / 119 411-8), enabled only by
 # an explicit `wrpac-registrar` image pin like siros-verifier. Serves a
 # siros-wrpac-tool deployment's published public/ directory (the LoTE, the
@@ -301,7 +292,6 @@ def with_optional_components(components: list, images: dict) -> list:
     for gate, component in (("siros-verifier", SIROS_VERIFIER_COMPONENT),
                             ("siros-verifier-ts12", SIROS_VERIFIER_TS12_COMPONENT),
                             ("siros-issuer", SIROS_ISSUER_COMPONENT),
-                            ("siros-status", SIROS_STATUS_COMPONENT),
                             ("flow-core", FLOW_CORE_COMPONENT)):
         if gate in images and not any(c["name"] == component["name"] for c in out):
             inserted = []

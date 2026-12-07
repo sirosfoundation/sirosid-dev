@@ -87,15 +87,16 @@ refresh_seconds = 300
 [pdp]
 url = "${SIROS_ISSUER_PDP_ENDPOINT}"
 
-# The status pair's stub half: sirosid-gdc-siros-status (the same
-# LOCAL-TEST-ONLY stub the realeyes pair runs — fixtures/siros-issuer/
-# status-stub/). The issuer fails closed without an allocator (the
-# NoAllocator rule): every credential request refused. The stub stands in
-# for siros-status-service exactly as on realeyes — fine for the device
-# test; point at the real service when revocation must survive a restart.
+# The siros-status-service TEST INSTANCE (the operator's directive: no
+# status service bundled in the gdc environment): status.siros.org's test
+# environment, live at api.t.status.siros.org — the real four-binary
+# service, no registration, issuer chains accepted as verified. The
+# issuer's client builds <as_url>/token (the RFC 7523 client-assertion
+# exchange) and <ingestion_url>/allocate (the index allocation) on these
+# bases; the test instance serves the whole API on the one host.
 [status_service]
-as_url = "${SIROS_ISSUER_STATUS_INTERNAL_URL}"
-ingestion_url = "${SIROS_ISSUER_STATUS_INTERNAL_URL}"
+as_url = "${SIROS_ISSUER_STATUS_BASE_URL}"
+ingestion_url = "${SIROS_ISSUER_STATUS_BASE_URL}"
 
 [rate_limit]
 offer_per_minute = 60
