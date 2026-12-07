@@ -288,26 +288,6 @@ features:
               claims: [given_name, family_name, birthdate]
             pid_1_5:
               claims: [given_name, family_name, birthdate]
-    sca_card_dpc:
-      # SCA-Card (DPC) - EC TS12's card-level SCA attestation (WE BUILD
-      # rb-sca-card-dpc): a digitised payment card as a verifiable
-      # credential, for payment authentication with MFA in remote
-      # commerce. The signed payload is opaque identifiers only (no PAN);
-      # all four claims are selectively disclosable (rb section 3.1). One
-      # demo card per natural person in
-      # fixtures/vc-bootstrapping/sca_card_dpc.json.
-      vct: "https://webuildconsortium.eu/sca/sca-card-dpc/1.0"
-      format: dc+sd-jwt
-      vctm: {file: fixtures/vc-metadata/vctm_sca_card_dpc.json}
-      issuance:
-        authProvider: openid4vp
-        source: datastore
-        authOptions:
-          scopes:
-            pid_1_8:
-              claims: [given_name, family_name, birthdate]
-            pid_1_5:
-              claims: [given_name, family_name, birthdate]
     eu_poa:
       # EU Power of Attorney - principal grants an attorney representation powers.
       vct: "uri:eu.eudi.eu-poa.1"
@@ -590,7 +570,6 @@ issuer:
       eucc: {file: fixtures/vc-bootstrapping/eucc.json}
       eu_poa: {file: fixtures/vc-bootstrapping/eu_poa.json}
       iban_ov: {file: fixtures/vc-bootstrapping/iban_ov.json}
-      sca_card_dpc: {file: fixtures/vc-bootstrapping/sca_card_dpc.json}
       # One per natural person; PID/mDL/Photo ID-authenticated (see
       # features.credentialTypes.nym_auth). README.md lists the test seeds.
       nym_auth: {file: fixtures/vc-bootstrapping/nym_auth.json}
@@ -601,7 +580,6 @@ issuer:
       eucc_offer: {file: fixtures/vc-bootstrapping/eucc_offer.json}
       eu_poa_offer: {file: fixtures/vc-bootstrapping/eu_poa_offer.json}
       iban_ov_offer: {file: fixtures/vc-bootstrapping/iban_ov_offer.json}
-      sca_card_dpc_offer: {file: fixtures/vc-bootstrapping/sca_card_dpc_offer.json}
       nym_auth_offer: {file: fixtures/vc-bootstrapping/nym_auth_offer.json}
 
   apigw:
