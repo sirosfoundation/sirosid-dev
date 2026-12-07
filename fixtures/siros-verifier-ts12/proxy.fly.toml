@@ -59,12 +59,13 @@ name = "ui"
   # presentation. All four signed claims are selectively disclosable
   # (rb-sca-card-dpc §3.1); the query asks for the network (the
   # payment-relevant check) and the credential identifier.
-  # The vct_values: the WE BUILD base type today; the gdc issuer-core
-  # instance's host-bound vct joins when the instance lands (the
-  # operator's directives: only siros-issuer-core as the TS12 issuer, no
-  # realeyes demo, no SUNET/vc - the rulebook's issuer-specific-vct
-  # model; the deployment PR names the instance and its vct follows).
-  dcql = { credentials = [ { id = "sca_card_dpc", format = "dc+sd-jwt", meta = { vct_values = ["https://webuildconsortium.eu/sca/sca-card-dpc/1.0"] }, claims = [ { path = ["network"] }, { path = ["credential_id"] } ] } ] }
+  # The vct_values: the WE BUILD base type AND the gdc issuer-core
+  # instance's host-bound vct (sirosid-dev #211's instance - the
+  # credentials it issues carry the issuer-specific vct the rulebook's
+  # model names, resolved from the TS11 catalogue: registry.siros.org
+  # serves the type, the instance's scope map and its #64 vct route
+  # carry it).
+  dcql = { credentials = [ { id = "sca_card_dpc", format = "dc+sd-jwt", meta = { vct_values = ["https://webuildconsortium.eu/sca/sca-card-dpc/1.0", "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/card/1.0"] }, claims = [ { path = ["network"] }, { path = ["credential_id"] } ] } ] }
 
   [[frontend.config.presets]]
   id = "ts12_pid_family_name"
