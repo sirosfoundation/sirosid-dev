@@ -1,0 +1,138 @@
+{
+  "alice-001": {
+    "meta": {
+      "authentic_source": "mini-oidc",
+      "scope": "sca_card_dpc",
+      "document_id": "document_id_sca_card_dpc_alice-001",
+      "created_at": "0001-01-01T00:00:00Z"
+    },
+    "identity_mapping_ids": [
+      "alice-001"
+    ],
+    "document_data": {
+      "attestation_legal_category": "non-qualified-EAA",
+      "credential_id": "urn:uuid:5b8f6c1e-2a4d-4e0a-9c3f-7d1b52a8e001",
+      "network": "mastercard",
+      "card_id": "tok_alice_dpc_7f3a91c2"
+    }
+  },
+  "bob-002": {
+    "meta": {
+      "authentic_source": "mini-oidc",
+      "scope": "sca_card_dpc",
+      "document_id": "document_id_sca_card_dpc_bob-002",
+      "created_at": "0001-01-01T00:00:00Z"
+    },
+    "identity_mapping_ids": [
+      "bob-002"
+    ],
+    "document_data": {
+      "attestation_legal_category": "non-qualified-EAA",
+      "credential_id": "urn:uuid:5b8f6c1e-2a4d-4e0a-9c3f-7d1b52a8e002",
+      "network": "mastercard",
+      "card_id": "tok_bob_dpc_2e8b40d1"
+    }
+  },
+  "carol-003": {
+    "meta": {
+      "authentic_source": "mini-oidc",
+      "scope": "sca_card_dpc",
+      "document_id": "document_id_sca_card_dpc_carol-003",
+      "created_at": "0001-01-01T00:00:00Z"
+    },
+    "identity_mapping_ids": [
+      "carol-003"
+    ],
+    "document_data": {
+      "attestation_legal_category": "non-qualified-EAA",
+      "credential_id": "urn:uuid:5b8f6c1e-2a4d-4e0a-9c3f-7d1b52a8e003",
+      "network": "mastercard",
+      "card_id": "tok_carol_dpc_c5917e04"
+    }
+  },
+  "erik-010": {
+    "meta": {
+      "authentic_source": "mini-oidc",
+      "scope": "sca_card_dpc",
+      "document_id": "document_id_sca_card_dpc_erik-010",
+      "created_at": "0001-01-01T00:00:00Z"
+    },
+    "identity_mapping_ids": [
+      "erik-010"
+    ],
+    "document_data": {
+      "attestation_legal_category": "non-qualified-EAA",
+      "credential_id": "urn:uuid:5b8f6c1e-2a4d-4e0a-9c3f-7d1b52a8e010",
+      "network": "mastercard",
+      "card_id": "tok_erik_dpc_6a2f83b9"
+    }
+  },
+  "maria-011": {
+    "meta": {
+      "authentic_source": "mini-oidc",
+      "scope": "sca_card_dpc",
+      "document_id": "document_id_sca_card_dpc_maria-011",
+      "created_at": "0001-01-01T00:00:00Z"
+    },
+    "identity_mapping_ids": [
+      "maria-011"
+    ],
+    "document_data": {
+      "attestation_legal_category": "non-qualified-EAA",
+      "credential_id": "urn:uuid:5b8f6c1e-2a4d-4e0a-9c3f-7d1b52a8e011",
+      "network": "mastercard",
+      "card_id": "tok_maria_dpc_18d4f6a7"
+    }
+  },
+  "jan-012": {
+    "meta": {
+      "authentic_source": "mini-oidc",
+      "scope": "sca_card_dpc",
+      "document_id": "document_id_sca_card_dpc_jan-012",
+      "created_at": "0001-01-01T00:00:00Z"
+    },
+    "identity_mapping_ids": [
+      "jan-012"
+    ],
+    "document_data": {
+      "attestation_legal_category": "non-qualified-EAA",
+      "credential_id": "urn:uuid:5b8f6c1e-2a4d-4e0a-9c3f-7d1b52a8e012",
+      "network": "mastercard",
+      "card_id": "tok_jan_dpc_93e0b5c4"
+    }
+  },
+  "sophie-013": {
+    "meta": {
+      "authentic_source": "mini-oidc",
+      "scope": "sca_card_dpc",
+      "document_id": "document_id_sca_card_dpc_sophie-013",
+      "created_at": "0001-01-01T00:00:00Z"
+    },
+    "identity_mapping_ids": [
+      "sophie-013"
+    ],
+    "document_data": {
+      "attestation_legal_category": "non-qualified-EAA",
+      "credential_id": "urn:uuid:5b8f6c1e-2a4d-4e0a-9c3f-7d1b52a8e013",
+      "network": "mastercard",
+      "card_id": "tok_sophie_dpc_4b7a29d8"
+    }
+  },
+  "carsten-004": {
+    "meta": {
+      "authentic_source": "mini-oidc",
+      "scope": "sca_card_dpc",
+      "document_id": "document_id_sca_card_dpc_carsten-004",
+      "created_at": "0001-01-01T00:00:00Z"
+    },
+    "identity_mapping_ids": [
+      "carsten-004"
+    ],
+    "document_data": {
+      "attestation_legal_category": "non-qualified-EAA",
+      "credential_id": "urn:uuid:5b8f6c1e-2a4d-4e0a-9c3f-7d1b52a8e004",
+      "network": "mastercard",
+      "card_id": "tok_carsten_dpc_d6f1c5e0"
+    }
+  }
+}
