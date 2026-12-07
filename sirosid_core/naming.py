@@ -50,6 +50,7 @@ APPS_PORTS = {
     "vc-apigw": {"http": 8080},
     "pdp": {"http": 8080},
     "siros-verifier": {"http": 9001},
+    "siros-verifier-ts12": {"http": 9001},
     "wallet-backend": {"http": 8080, "admin": 8081, "engine": 8082},
     # The Rust WMP engine (image-gated, so absent from build_components'
     # default table - see components.WMP_ENGINE_COMPONENT): the port is

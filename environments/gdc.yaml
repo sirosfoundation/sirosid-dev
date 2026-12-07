@@ -34,6 +34,19 @@ credential_registries:
 # anchor https://sirosid-gdc-trust-list.fly.dev/gdc/tl.xml).
 headless_holder_participant_id: ebcore:iso6523:0007:5595421925
 
+# The headless holder's standing amr policy (EC TS12 v1.0.1 §3.6): the
+# factors this deployment's custody and policy posture back, claimed by
+# every TS12 presentation's KB-JWT — HOLDER_AMR_FACTORS on the holder's
+# env (the deployment code renders it from this key). The W3 standing
+# policy: the six-or-more-digit PIN (knowledge) and the key held in the
+# remote WSCD (possession) — §3.6's own registry methods, spanning the two
+# categories PSD2's two-element requirement asks. Without this the holder
+# refuses every TS12 present fail-closed (it claims no factor it cannot
+# back); with it, a TS12 request (transaction_data entries served by the
+# siros-verifier-ts12 app below) binds jti/response_mode/amr plus the
+# transaction hashes into its KB and the §3.6 evidence verifies.
+headless_holder_amr_factors: knowledge:pin_6_or_more_digits,possession:key_in_remote_wscd
+
 images:
   # ===========================================================================================================
   # PIN PROVENANCE (2026-10-21). Every `local-<epoch>` image below is a LOCAL BUILD OF UNMERGED PULL REQUESTS: it
@@ -280,6 +293,36 @@ images:
   # is compatible — no image+config coupling on this bump). No build. The *-core-* verifier is the primary from
   # here on (the operator's directive, 2026-12-06: the SUNET/vc versions remain deployed but are no longer the focus).
   siros-verifier: registry.fly.io/sirosid-gdc-siros-verifier:v0.3.0
+
+  # The TS12 verifier (EC TS12 v1.0.1 — the Strong Customer Authentication
+  # transaction-data flow): a SECOND siros-verifier-core app, dedicated to the
+  # transaction_data test surface, configured from fixtures/siros-verifier-ts12
+  # (its own proxy.fly.toml — the shared fixtures/siros-verifier config is
+  # untouched). Why a second app: the service accepts exactly one openid4vp
+  # backend, and `transaction_data` is backend-wide with §4.2 arm-time
+  # validation that refuses any DCQL whose credential ids the entries do not
+  # name — on the shared verifier that would break the nym zkp preset and the
+  # registry catalog's presets at arm. This app serves exactly one query (the
+  # VP-04 shape: the PID with family_name) and one §4.2 payment entry naming
+  # it; the shared verifier signing leaf means its x509_hash identity is the
+  # one already whitelisted.
+  # Image: the shared verifier's v0.3.0 release predates the TS12 support
+  # (the transaction_data config member landed after it, in #110 + #114's
+  # per-entry alg + #115's §4.2 arm validation and §3.6 evidence checks), and
+  # its deny-unknown-fields parser would refuse the TS12 config — so this app
+  # pins a LOCAL BUILD of siros-verifier-core origin/main @ feed256
+  # ("feat(ts12): the V1-V4 gap close — §3.6 strengthened, the §4.2 arm
+  # validation, the evidence API (#115)"; also carries #110's full
+  # transaction-data support, #113's test battery and #114's KB conformance
+  # fixes). Re-pin to the released ghcr image when the next siros-verifier-core
+  # release (v0.3.1+) carries it, mirroring it into the Fly registry like the
+  # v0.3.0 pin above. Build (the sibling checkout):
+  #   git -C ../siros-verifier-core fetch origin && git -C ../siros-verifier-core checkout feed256
+  #   docker build -t registry.fly.io/sirosid-gdc-siros-verifier-ts12:local-<epoch> .
+  #   flyctl auth docker && docker push registry.fly.io/sirosid-gdc-siros-verifier-ts12:local-<epoch>
+  # 2026-12-07: the first cut — the TS12 deployment (the D2 of the TS12
+  # landing). Image digest sha256:12d713afb88118b8684a64b7f6e3d3e65e351e767f8fc7f8aebfd4bf46bb84d1.
+  siros-verifier-ts12: registry.fly.io/sirosid-gdc-siros-verifier-ts12:local-1796642402
 
   # Pinned here rather than in values-fly.yaml because that file is shared by
   # every Fly environment and this is gdc's pin, not a vetted default for all
@@ -611,8 +654,8 @@ images:
   # Image-gated like wmp-engine: this pin is what makes `make fly-up
   # ENV=gdc` deploy it at all. Build from the sibling siros-wallet-core
   # checkout @ main (the holder crate merged, #174/#175):
-  #   docker build -f Dockerfile.headless -t registry.fly.io/sirosid-gdc-headless-holder:v0.1.8 .
-  #   docker push registry.fly.io/sirosid-gdc-headless-holder:v0.1.8
+  #   docker build -f Dockerfile.headless -t registry.fly.io/sirosid-gdc-headless-holder:v0.1.9 .
+  #   docker push registry.fly.io/sirosid-gdc-headless-holder:v0.1.9
   # 2026-12-03: the first cut (v0.1.0) — the presenter leg for the
   # acceptance round. The production follow-ups (the PKCS#11 plugin, the
   # full DCQL matcher, the machine-grant issuance) ride the next pins.
@@ -666,7 +709,19 @@ images:
   # round declined silently: the PDP's log reading 'trust decision:
   # allow' while the holder completed {declined: true}. The parser
   # now reads every form.
-  headless-holder: registry.fly.io/sirosid-gdc-headless-holder:v0.1.8
+  # 2026-12-07: v0.1.8 -> v0.1.9 (wallet-core v0.15.0 — PR #212, the TS12
+  # release): the headless presenter binds the served transaction data
+  # into the KB (jti, response_mode, amr from the standing HOLDER_AMR_FACTORS
+  # policy — environments/gdc.yaml's headless_holder_amr_factors above —
+  # and the transaction_data_hashes over the entries' raw bytes), the
+  # presentation ask carries the DCQL query the entries validate against,
+  # and the engine's transaction-data gate admits EC TS12 §4.3's four
+  # types. Without the presenter (v0.1.8, wallet-core v0.14.1) every TS12
+  # present refuses; the seal's key, the store and the WSCD keys are
+  # unchanged, so the volume carries over. Rollback: v0.1.8 (and drop
+  # headless_holder_amr_factors — v0.1.8 ignores it, but the pin and the
+  # policy move as one unit).
+  headless-holder: registry.fly.io/sirosid-gdc-headless-holder:v0.1.9
   # 2026-12-02: v0.3.9 -> v0.8.0 (wallet-core #170 — the did:mls release):
   # the new-shape acceptance round (business-wallet-design.md §3, the
   # operator's directive) presents the EBW-OID with
@@ -864,6 +919,14 @@ trusted_verifiers:
   # leaf; the private key remains the separate verifier key, not the issuer's.
   - https://sirosid-gdc-siros-verifier.fly.dev
   - x509_hash:cIPUuz0YSWx4RxTKJXF3VCCh2oWL3HD2Knjjgd_vKRo
+  # The TS12 verifier (the second siros-verifier-core app — see the images:
+  # block's siros-verifier-ts12 pin): the URL entry only. Its signed requests
+  # carry the SAME dedicated verifier leaf as the siros-verifier above (the
+  # deploy mounts the same verifier_ec pair into both apps), so the
+  # x509_hash entry directly above already covers its signed requests; the
+  # origin entry is what go-trust normalizes an x509_san_dns: subject to and
+  # what the URL-identified flows (the OIDC RP leg, the dc_api origin) match.
+  - https://sirosid-gdc-siros-verifier-ts12.fly.dev
   # Accredify's ACRA UAT verifier, added 2026-09-17 for interop testing.
   #
   # It identifies itself with did:web, confirmed from its own DID document at

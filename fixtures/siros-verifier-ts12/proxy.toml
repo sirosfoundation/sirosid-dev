@@ -1,0 +1,75 @@
+# SIROS verifier-core local E2E gateway: the TS12 transaction-data variant.
+# The local counterpart of fixtures/siros-verifier-ts12/proxy.fly.toml - the
+# same single backend, the same transaction_data entries, local values (see
+# fixtures/siros-verifier/proxy.toml for the shared verifier's local file).
+base_url = "http://vc-verifier-ts12.localhost:9001"
+state_encryption_key = "e2e-siros-verifier-core-state-secret-0123456789abcdef"
+previous_state_encryption_keys = ["e2e-siros-verifier-core-state-secret-0123456789abcdef"]
+cookie_name = "SIROS_VERIFIER_STATE"
+cookie_secure = false
+cookie_same_site = "None"
+state_cookie_max_age = 900
+attributes = "/etc/siros-verifier/attributes.toml"
+
+[logging]
+level = "info"
+format = "pretty"
+
+[[frontend]]
+type = "ui"
+name = "ui"
+  [frontend.config]
+  invocations = ["qr", "dc-api", "link"]
+  schemes = ["openid4vp", "haip", "haip-vp", "mdoc-openid4vp"]
+
+  [[frontend.config.presets]]
+  id = "ts12_pid_family_name"
+  label = "TS12: PID family_name + SCA payment transaction data"
+  dcql = { credentials = [ { id = "eudi_pid", format = "dc+sd-jwt", meta = { vct_values = ["urn:eudi:pid:arf-1.8:1"] }, claims = [ { path = ["family_name"] }, { path = ["personal_administrative_number"] } ] } ] }
+
+[[frontend]]
+type = "oidc"
+name = "OIDC"
+  [frontend.config]
+  signing_key_path = "/pki/verifier_ec_private.pem"
+  signing_algorithm = "ES256"
+  signing_key_id = "dev-op"
+
+  [[frontend.config.clients]]
+  client_id = "mini-oidc-rp"
+  redirect_uris = ["http://mini-oidc-rp.localhost:9006/callback"]
+  response_types = ["code"]
+  grant_types = ["authorization_code", "refresh_token"]
+  token_endpoint_auth_method = "none"
+
+[[backend]]
+type = "openid4vp"
+name = "vp"
+  [backend.config]
+  request_signing_key_path = "/pki/verifier_ec_private.pem"
+  request_certificate_chain_path = "/pki/verifier_ec_chain.pem"
+  pdp_endpoint = "http://go-trust-allow:6001/evaluation"
+  pdp_id = "go-trust-allow"
+  # Development-network escape hatch only; production PDPs use HTTPS.
+  allow_insecure_http = true
+  receipt_key_id = "dev-receipt"
+  receipt_issuer = "siros-verifier-core"
+  receipt_audience = "vp"
+  max_receipt_ttl_secs = 300
+  role = "pid-provider"
+  request_ttl_secs = 300
+  subject_pointer = "/personal_administrative_number"
+  dcql = { credentials = [ { id = "eudi_pid", format = "dc+sd-jwt", meta = { vct_values = ["urn:eudi:pid:arf-1.8:1"] }, claims = [ { path = ["family_name"] }, { path = ["personal_administrative_number"] } ] } ] }
+  attribute_map = { surname = "/family_name" }
+  # The same §4.2 payment entry as proxy.fly.toml - see that file's
+  # transaction_data block for the decoded shape and the amount rule.
+  transaction_data = [
+    "eyJ0eXBlIjoidXJuOmV1ZGk6c2NhOnBheW1lbnQ6MSIsImNyZWRlbnRpYWxfaWRzIjpbImV1ZGlfcGlkIl0sInRyYW5zYWN0aW9uX2RhdGFfaGFzaGVzX2FsZyI6WyJzaGEtMjU2Il0sInBheWxvYWQiOnsidHJhbnNhY3Rpb25faWQiOiJnZGMtdHMxMi10ZXN0LXRyYW5zYWN0aW9uLTAwMSIsImRhdGVfdGltZSI6IjIwMjYtMTItMDdUMTI6MDA6MDBaIiwicGF5ZWUiOnsibmFtZSI6IlNJUk9TIEdEQyBUZXN0IFBheWVlIiwiaWQiOiJwYXllZS1nZGMtMDAxIn0sImN1cnJlbmN5IjoiRVVSIiwiYW1vdW50IjoxMDAuMjV9fQ",
+  ]
+
+  [backend.config.storage]
+  backend = "mongodb"
+  # Compose Mongo is intentionally unauthenticated; Fly uses a secret root URI.
+  uri = "mongodb://mongodb:27017"
+  database = "siros_verifier"
+  collection = "presentation_flows"

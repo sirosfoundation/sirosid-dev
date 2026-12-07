@@ -53,6 +53,16 @@ class InstanceSpec:
     # means the holder's /status carries no participant and the round
     # operator sets it before the join.
     headless_holder_participant_id: str = ""
+    # The headless holder's standing amr policy (EC TS12 v1.0.1 §3.6):
+    # comma-separated `category:method` pairs naming the factors the
+    # deployment's custody and policy posture back — what
+    # HOLDER_AMR_FACTORS is set to on deploy, claimed by every TS12
+    # presentation's KB-JWT. "" (the default) is the unconfigured state:
+    # the holder refuses every TS12 present fail-closed (it claims no
+    # factor it cannot back). Any non-empty value must cover at least
+    # two of §3.6's categories (knowledge/possession/inherence) — the
+    # holder's own load-time parse refuses anything else.
+    headless_holder_amr_factors: str = ""
     # Ordered; later registries override earlier ones for the same vct/doctype.
     credential_registries: list = field(default_factory=list)
     # "package=fingerprint" entries, as accepted by scripts/android_apps.py.
@@ -136,6 +146,7 @@ class InstanceSpec:
                  "env": str, "region": str, "rical_provider_url": str, "rical_root_pem": str,
                  "dc_api_enable": str, "bbs_secret_key": str, "app_prefix": str, "host_pattern": str, "siros_verifier_fixture": str, "scale_to_zero": bool, "env_admin": bool,
                  "headless_holder_participant_id": str,
+                 "headless_holder_amr_factors": str,
                  "layout": str, "public_ips": bool}
         for key, value in data.items():
             if not isinstance(value, kinds[key]):

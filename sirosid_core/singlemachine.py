@@ -392,6 +392,8 @@ def check_unsupported(spec: InstanceSpec, naming: Naming):
                         "the instance from outside (fly-storage-clear / ControlPlane.reset_instance)")
     if "siros-verifier" in spec.images:
         problems.append("siros-verifier is supported only in the apps layout")
+    if "siros-verifier-ts12" in spec.images:
+        problems.append("siros-verifier-ts12 is supported only in the apps layout")
     if spec.conformance:
         problems.append("the conformance suite is not supported in the single-machine layout (its nginx "
                         "image hard-codes server:8080)")

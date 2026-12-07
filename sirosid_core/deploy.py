@@ -390,16 +390,20 @@ def resolve_mongo_password(fly: FlyClient, naming: Naming, out_dir: Path, say=pr
     return persistent_secret(out_dir, "mongoRootPassword")
 
 
-def ensure_siros_verifier_mongo_user(fly: FlyClient, naming: Naming, password: str) -> None:
-    """Provision the verifier's least-privilege account without logging its password."""
-    script = r'''mongosh --quiet -u root -p "$(cat /run/secrets/mongoRootPassword)" --authenticationDatabase admin --eval '
+def ensure_siros_verifier_mongo_user(fly: FlyClient, naming: Naming, password: str,
+                                     username: str = "siros_verifier") -> None:
+    """Provision a verifier app's least-privilege account without logging its
+    password. Each siros-verifier-core app gets its own user (readWrite on the
+    shared siros_verifier database): one app's redeploys never touch the
+    other's credentials."""
+    script = rf'''mongosh --quiet -u root -p "$(cat /run/secrets/mongoRootPassword)" --authenticationDatabase admin --eval '
 const pwd = process.env.SIROS_VERIFIER_PASSWORD;
-const roles = [{role: "readWrite", db: "siros_verifier"}];
-const exists = db.adminCommand({usersInfo: "siros_verifier"}).users.length > 0;
+const roles = [{{role: "readWrite", db: "siros_verifier"}}];
+const exists = db.adminCommand({{usersInfo: "{username}"}}).users.length > 0;
 const result = exists
-  ? db.adminCommand({updateUser: "siros_verifier", pwd: pwd, roles: roles})
-  : db.adminCommand({createUser: "siros_verifier", pwd: pwd, roles: roles});
-if (result.ok !== 1) { throw new Error("could not provision siros_verifier"); }
+  ? db.adminCommand({{updateUser: "{username}", pwd: pwd, roles: roles}})
+  : db.adminCommand({{createUser: "{username}", pwd: pwd, roles: roles}});
+if (result.ok !== 1) {{ throw new Error("could not provision {username}"); }}
 ' '''
     app = naming.app("mongodb")
     fly.ensure_running(app)
@@ -594,24 +598,34 @@ def deploy_component(ctx: DeployContext, comp: dict):
         for published in sorted(registrar_dir.iterdir()):
             if published.is_file():
                 deploy_args += ["--file-local", f"/usr/share/nginx/html/{published.name}={published}"]
-    elif name == "siros-verifier":
+    elif name in ("siros-verifier", "siros-verifier-ts12"):
         # The default fixture is shared by every environment; an environment
         # that needs its own verifier config (the WRPAC drill's intermediary
         # members, its request-signing WRPAC) points siros_verifier_fixture at
-        # a sibling directory with the same file layout.
-        fixture = resources.root / "fixtures" / (spec.siros_verifier_fixture or "siros-verifier")
+        # a sibling directory with the same file layout. The TS12 app (the
+        # EC TS12 transaction-data verifier — a second siros-verifier-core
+        # service, see components.py's SIROS_VERIFIER_TS12_COMPONENT) always
+        # runs its own dedicated fixture.
+        ts12 = name == "siros-verifier-ts12"
+        fixture = resources.root / "fixtures" / (
+            "siros-verifier-ts12" if ts12 else (spec.siros_verifier_fixture or "siros-verifier"))
         if not (fixture / "proxy.fly.toml").exists():
             raise DeployError(f"{fixture} has no proxy.fly.toml - fixtures/siros-verifier is the template")
+        # Per-app naming for the persisted secrets and the least-privilege
+        # mongo account: two verifier apps must never share a state key
+        # (each seals its own flows) or a mongo account.
+        suffix = "Ts12" if ts12 else ""
+        mongo_user = "siros_verifier_ts12" if ts12 else "siros_verifier"
         fly.ensure_secret(app, "vcSigningKey", (pki_dir / "verifier_ec_private.pem").read_text())
-        mongo_user_password = persistent_secret(out_dir, "sirosVerifierMongoPassword")
-        ensure_siros_verifier_mongo_user(fly, naming, mongo_user_password)
-        state_key = persistent_secret(out_dir, "sirosVerifierStateKey")
-        previous_state_path = out_dir / "sirosVerifierPreviousStateKey"
+        mongo_user_password = persistent_secret(out_dir, f"sirosVerifier{suffix}MongoPassword")
+        ensure_siros_verifier_mongo_user(fly, naming, mongo_user_password, username=mongo_user)
+        state_key = persistent_secret(out_dir, f"sirosVerifier{suffix}StateKey")
+        previous_state_path = out_dir / f"sirosVerifier{suffix}PreviousStateKey"
         previous_state_key = previous_state_path.read_text().strip() if previous_state_path.exists() else state_key
         fly.import_secrets(app, {
             "SIROS_VERIFIER_STATE_KEY": state_key,
             "SIROS_VERIFIER_PREVIOUS_STATE_KEY": previous_state_key,
-            "SIROS_VERIFIER_MONGODB_URI": f"mongodb://siros_verifier:{mongo_user_password}@{naming.addr('mongodb')}/?authSource=admin",
+            "SIROS_VERIFIER_MONGODB_URI": f"mongodb://{mongo_user}:{mongo_user_password}@{naming.addr('mongodb')}/?authSource=admin",
         })
         deploy_args += [
             "--env", "TUNNELBANA_BIND=0.0.0.0:9001",
@@ -840,6 +854,16 @@ def deploy_component(ctx: DeployContext, comp: dict):
             # the round operator sets it before the join.
             "--env", f"HOLDER_PARTICIPANT_ID={spec.headless_holder_participant_id}",
         ]
+        # The standing amr policy (EC TS12 v1.0.1 §3.6): the factors this
+        # deployment's custody and policy posture back, claimed by every
+        # TS12 presentation's KB-JWT. Set per environment via
+        # environments/<env>.yaml's headless_holder_amr_factors; empty
+        # (the default) leaves the holder's TS12 presents refused
+        # fail-closed — the holder claims no factor it cannot back.
+        if spec.headless_holder_amr_factors:
+            deploy_args += [
+                "--env", f"HOLDER_AMR_FACTORS={spec.headless_holder_amr_factors}",
+            ]
         # The proxy routes' TAC bearer — the same mint as wmp-engine's
         # (the holder's embedded engine evaluates verifier trust through
         # the same /v1/evaluate proxy; without it the call 401s and the
@@ -1263,7 +1287,7 @@ def deploy_instance(spec: InstanceSpec, fly: FlyClient, naming: Naming, resource
     # a certificate reissue updates the trust identity atomically with the app.
     pki_dir = None
     trusted_verifiers = list(spec.trusted_verifiers)
-    if "siros-verifier" in spec.images or "flow-core" in spec.images:
+    if any(n in spec.images for n in ("siros-verifier", "siros-verifier-ts12", "flow-core")):
         say("=== Generating per-environment PKI ===")
         pki_ctx = DeployContext(fly=fly, naming=naming, resources=resources, spec=spec, say=say,
                                 docs=[], out_dir=out_dir, mongo_password=mongo_password)
@@ -1271,7 +1295,9 @@ def deploy_instance(spec: InstanceSpec, fly: FlyClient, naming: Naming, resource
         # Both additional verifiers derive their x509_hash client
         # identity from their OWN dedicated leaf; the deploy computes
         # it (never hard-coded — reissuing a leaf changes it).
-        if "siros-verifier" in spec.images:
+        if any(n in spec.images for n in ("siros-verifier", "siros-verifier-ts12")):
+            # The TS12 verifier shares the siros-verifier's signing leaf,
+            # so both apps answer for the SAME x509_hash identity.
             identity = x509_hash_identity(pki_dir / "verifier_ec.crt")
             if identity not in trusted_verifiers:
                 trusted_verifiers.append(identity)
@@ -1341,6 +1367,9 @@ def deploy_instance(spec: InstanceSpec, fly: FlyClient, naming: Naming, resource
         say("=== Registering VC services with wallet-backend's default tenant ===")
         additional = ([{"name": "SIROS Verifier", "url": naming.url("siros-verifier")}]
                       if "siros-verifier" in spec.images else None)
+        if "siros-verifier-ts12" in spec.images:
+            additional = (additional or []) + [
+                {"name": "SIROS TS12 Verifier", "url": naming.url("siros-verifier-ts12")}]
         if "flow-core" in spec.images:
             additional = (additional or []) + [
                 {"name": "SIROS Flow Core", "url": naming.url("flow-core")}]

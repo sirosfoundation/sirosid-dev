@@ -223,6 +223,93 @@ class DeployInstanceTests(unittest.TestCase):
         self.assertNotIn("sid-k7m2qx4d-siros-verifier", fake.apps)
         self.assertFalse((root / "fly-k7m2qx4d" / "sirosVerifierStateKey").exists())
 
+    def test_optional_ts12_verifier_is_fully_wired_when_enabled(self):
+        """The TS12 verifier (the second siros-verifier-core app): its own fixture, its own least-privilege
+        mongo account and state key, the wallet-backend registration, and the SAME x509_hash identity as the
+        shared verifier (both apps mount the same verifier_ec leaf)."""
+        registrations = []
+
+        def register(admin_url, token, issuer_url, verifier_url, additional_verifiers=None):
+            registrations.append(additional_verifiers)
+            return {"issuer": "registered", "verifier": "registered",
+                    "additional_verifiers": {v["url"]: "registered" for v in additional_verifiers or []}}
+
+        spec = InstanceSpec(env=NAMING.env, region="arn", app_prefix="sid", host_pattern=NAMING.host_pattern,
+                            images={"siros-verifier-ts12": "registry.fly.io/sid-k7m2qx4d-siros-verifier-ts12:test"})
+        fake, result, root = self.deploy(spec=spec, register=register)
+        app = "sid-k7m2qx4d-siros-verifier-ts12"
+        self.assertIn(app, fake.apps)
+        self.assertLess(result.deployed.index("pdp"), result.deployed.index("siros-verifier-ts12"))
+        self.assertEqual(result.urls["siros-verifier-ts12"], "https://k7m2qx4d-siros-verifier-ts12.sandbox.example")
+        self.assertEqual(registrations, [[{"name": "SIROS TS12 Verifier",
+                                           "url": "https://k7m2qx4d-siros-verifier-ts12.sandbox.example"}]])
+        self.assertIn("SIROS_VERIFIER_STATE_KEY", fake.apps[app]["secrets"])
+        self.assertIn("vcSigningKey", fake.apps[app]["secrets"])
+        mongo_uri = fake.apps[app]["secrets"]["SIROS_VERIFIER_MONGODB_URI"]
+        self.assertTrue(mongo_uri.startswith("mongodb://siros_verifier_ts12:"),
+                        "the TS12 app gets its OWN least-privilege mongo account")
+        self.assertTrue((root / "fly-k7m2qx4d" / "sirosVerifierTs12StateKey").exists(),
+                         "its state key is a separate persisted secret")
+        command = [c for c in fake.log if c.startswith("flyctl deploy") and app in c][0]
+        self.assertIn("TUNNELBANA_BIND=0.0.0.0:9001", command)
+        self.assertIn("siros-verifier-ts12/proxy.fly.toml", command,
+                      "the TS12 app runs its own fixture, never the shared one")
+        self.assertIn(f"SIROS_VERIFIER_BASE_URL=https://k7m2qx4d-siros-verifier-ts12.sandbox.example", command)
+        # The rendered PDP whitelist is the chart's pdp.extraConfig static
+        # list (which deep-merges OVER the per-env overlay's extraRegistries -
+        # the drift test_optional_siros_verifier_is_fully_wired_when_enabled
+        # already documents), so the TS12 app's trust rides the same two
+        # entries as the shared verifier: the signing leaf's x509_hash (both
+        # apps mount the same verifier_ec pair) and the app's URL in the
+        # chart's static list.
+        import yaml
+        chart = yaml.safe_load((ROOT / "chart" / "values.yaml").read_text())
+        verifiers = chart["pdp"]["extraConfig"]["registries"]["whitelist"]["lists"]["verifiers"]
+        self.assertIn("https://sirosid-gdc-siros-verifier-ts12.fly.dev", verifiers)
+        # The gdc leaf's own hash is pinned in the chart's static list (the
+        # entry the shared verifier's requests match); the identity computed
+        # from a fresh test PKI differs from it, so assert the MOUNTED pair
+        # instead: both apps mount the same verifier_ec leaf, whose pinned
+        # hash covers the TS12 app's signed requests.
+        mounts = [c for c in fake.log if c.startswith("flyctl deploy")
+                  and "/pki/verifier_ec_private.pem=vcSigningKey" in c]
+        self.assertEqual(mounts, [command])
+
+    def test_optional_ts12_verifier_deploys_beside_the_shared_one(self):
+        spec = InstanceSpec(env=NAMING.env, region="arn", app_prefix="sid", host_pattern=NAMING.host_pattern,
+                            images={"siros-verifier": "registry.fly.io/sid-k7m2qx4d-siros-verifier:test",
+                                    "siros-verifier-ts12": "registry.fly.io/sid-k7m2qx4d-siros-verifier-ts12:test"})
+        fake, result, _ = self.deploy(spec=spec, register=lambda *a, **k: {"issuer": "x", "verifier": "x"})
+        self.assertIn("sid-k7m2qx4d-siros-verifier", fake.apps)
+        self.assertIn("sid-k7m2qx4d-siros-verifier-ts12", fake.apps)
+        # Two apps, one shared signing leaf: both mount the same verifier_ec
+        # pair, so one x509_hash identity covers both.
+        mounts = [c for c in fake.log if c.startswith("flyctl deploy") and "/pki/verifier_ec_private.pem=vcSigningKey" in c]
+        self.assertEqual(len(mounts), 2, mounts)
+
+    def test_optional_ts12_verifier_changes_nothing_when_disabled(self):
+        fake, result, root = self.deploy()
+        self.assertNotIn("sid-k7m2qx4d-siros-verifier-ts12", fake.apps)
+        self.assertFalse((root / "fly-k7m2qx4d" / "sirosVerifierTs12StateKey").exists())
+
+    def test_the_headless_holder_amr_policy_rides_its_env(self):
+        """HOLDER_AMR_FACTORS: the standing amr policy (EC TS12 §3.6) is per-environment state
+        (headless_holder_amr_factors), rendered onto the holder only when set - unset is the
+        fail-closed refusal posture, not an empty string that could read as configured."""
+        images = {"headless-holder": "registry.fly.io/sid-k7m2qx4d-headless-holder:test"}
+        spec = InstanceSpec(env=NAMING.env, region="arn", app_prefix="sid", host_pattern=NAMING.host_pattern,
+                            images=images,
+                            headless_holder_amr_factors="knowledge:pin_6_or_more_digits,possession:key_in_remote_wscd")
+        fake, _, _ = self.deploy(spec=spec, register=lambda *a, **k: {"issuer": "x", "verifier": "x"})
+        command = [c for c in fake.log if c.startswith("flyctl deploy") and "-headless-holder " in c + " "][0]
+        self.assertIn("--env HOLDER_AMR_FACTORS=knowledge:pin_6_or_more_digits,possession:key_in_remote_wscd", command)
+
+        fake, _, _ = self.deploy(spec=InstanceSpec(env=NAMING.env, region="arn", app_prefix="sid",
+                                                   host_pattern=NAMING.host_pattern, images=images),
+                                 register=lambda *a, **k: {"issuer": "x", "verifier": "x"})
+        command = [c for c in fake.log if c.startswith("flyctl deploy") and "-headless-holder " in c + " "][0]
+        self.assertNotIn("HOLDER_AMR_FACTORS", command)
+
     def test_registration_that_never_succeeds_is_fatal_not_silent(self):
         import sirosid_core.deploy as d
 
