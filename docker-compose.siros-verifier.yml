@@ -21,6 +21,26 @@ services:
         aliases:
           - vc-verifier.localhost
 
+  # The TS12 transaction-data verifier (fixtures/siros-verifier-ts12) - the
+  # local counterpart of the gdc siros-verifier-ts12 app: the same image
+  # (built once, mounted twice), its own fixture, its own network alias.
+  # Both verifiers share the vc-pki signing leaf, exactly as on Fly.
+  vc-verifier-ts12:
+    image: siros-verifier-core-e2e-test:local
+    container_name: siros-verifier-core-ts12-e2e
+    ports: !override ["9007:9001"]
+    volumes:
+      - ./fixtures/siros-verifier-ts12/proxy.toml:/etc/siros-verifier/proxy.toml:ro
+      - ./fixtures/siros-verifier-ts12/attributes.toml:/etc/siros-verifier/attributes.toml:ro
+      - ./fixtures/vc-pki:/pki:ro
+    environment:
+      - TUNNELBANA_BIND=0.0.0.0:9001
+    depends_on: !override { go-trust-allow: { condition: service_started }, mongodb: { condition: service_healthy }, vc-verifier: { condition: service_started } }
+    networks:
+      e2e-test-network:
+        aliases:
+          - vc-verifier-ts12.localhost
+
 networks:
   e2e-test-network:
     name: e2e-test-network

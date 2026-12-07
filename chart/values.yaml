@@ -179,6 +179,12 @@ pdp:
             - "x509_hash:TrhyRrx0e5w8ZjagnWbAB0OgbWmWPAZZ8oIswFD0gaQ"
             - "https://sirosid-gdc-siros-verifier.fly.dev"
             - "x509_hash:cIPUuz0YSWx4RxTKJXF3VCCh2oWL3HD2Knjjgd_vKRo"
+            # The TS12 verifier (the second siros-verifier-core app): it
+            # shares the siros-verifier's signing leaf, so the hash entry
+            # directly above already covers its signed requests; this is the
+            # URL identity its origin-identified surfaces (the OIDC RP
+            # leg's redirects, unsigned DC API requests) match.
+            - "https://sirosid-gdc-siros-verifier-ts12.fly.dev"
             - "did:web:acra.uat.accredify.io"
             - "https://acra.uat.accredify.io"
             - "x509_hash:e5a4_tJ4DqV3NfqxF_cvAgkb22eS_LZ4jmEOAE1ADKc"

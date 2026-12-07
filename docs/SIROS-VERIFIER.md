@@ -126,6 +126,62 @@ Two live verifier machines were raced with the same authorization code and
 refresh token: each grant succeeded once and returned `invalid_grant` on the
 other replica. Access tokens remain stateless and reusable until expiry by design.
 
+## The TS12 transaction-data verifier (siros-verifier-ts12)
+
+gdc additionally runs a SECOND siros-verifier-core app dedicated to the
+European Commission's Strong Customer Authentication transaction-data flow
+(EC TS12 v1.0.1):
+
+- UI: https://sirosid-gdc-siros-verifier-ts12.fly.dev
+- Health: https://sirosid-gdc-siros-verifier-ts12.fly.dev/health
+
+It serves exactly one query — the PID (`urn:eudi:pid:arf-1.8:1`) with
+`family_name` (the WE BUILD ITB VP-04 test case's shape, plus the
+`personal_administrative_number` this deployment's OIDC subject derives
+from) — and every armed request from it carries one TS12 §4.2
+`transaction_data` entry: a `urn:eudi:sca:payment:1` payment naming the
+query's credential id, `transaction_data_hashes_alg: ["sha-256"]`, and the
+§4.3.1 payload (transaction_id, date_time, the payee's name/id, EUR and the
+amount). A TS12-capable wallet answers with a KB-JWT that binds
+`transaction_data_hashes` (the SHA-256 digests of the served entries'
+original base64url strings), `jti`, the echoed `response_mode` and `amr`;
+the verifier checks all-served-bound plus the §3.6 evidence and refuses a
+presentation that binds anything else.
+
+Why a second app rather than TS12 config on the shared verifier: the service
+accepts exactly one `openid4vp` backend, `transaction_data` is backend-wide
+(every armed request serves the entries), and the §4.2 arm-time validation
+refuses any DCQL whose credential ids the entries do not name. On the
+shared verifier — whose UI serves the nym zkp preset and the registry
+catalog's presets, each with their own credential ids — that would break
+every other preset at arm. The TS12 app's config lives in
+`fixtures/siros-verifier-ts12/`; `fixtures/siros-verifier/` stays pre-TS12.
+Both apps mount the same request-signing leaf, so the one `x509_hash`
+whitelist entry covers both.
+
+Two ways to drive the flow:
+
+- **UI**: the landing page's single preset (QR / DC API / direct link).
+  `POST /ui/start/dc-api` answers the signed request object, the response
+  endpoint and a status URI as JSON.
+- **OIDC RP-initiated**: `/OIDC/authorize` with the registered `mini-oidc-rp`
+  client arms the same standing query.
+
+The wallet side is the headless holder (image v0.1.9, siros-wallet-core
+v0.15.0): its admin API's `POST /present` takes the armed `request_uri`,
+the engine fetches the signed request, parses and validates the entries
+against the DCQL query, and the presenter binds the §3.6 claims into the
+KB — the standing amr policy the deployment supplies through
+`headless_holder_amr_factors` in `environments/gdc.yaml`
+(`HOLDER_AMR_FACTORS`, EC TS12 §3.6's `category:method` pairs; unset, the
+holder refuses every TS12 present fail-closed). The entry's type must be
+one of EC TS12 §4.3's four — the wallet's engine gate admits exactly those
+(`engine-core/src/oid4vp/transaction_data.rs`) — which is why the
+deployment's entry is the §4.3.1 payment rather than the
+`qes_authorization` type VP-04 names. The SCA attestation credential and
+the full payment flow (the bank-issued `urn:eu.europa.ec.eudi:pid:1/qes_authorization`
+surface) are the follow-up.
+
 ## Current limits
 
 This is a test deployment of a service that is not production-ready. Protocol

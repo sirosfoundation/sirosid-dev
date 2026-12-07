@@ -1,0 +1,132 @@
+# The TS12 verifier (EC TS12 v1.0.1, the Strong Customer Authentication
+# transaction-data flow): a DEDICATED siros-verifier-core deployment whose
+# every armed request carries the deployment's transaction_data entries
+# (§4.2), so a TS12 wallet binds the transaction hashes into its KB-JWT
+# (§3.6) and the verifier checks all-served-bound plus the jti/response_mode/
+# amr evidence.
+#
+# Why this is a second app and not a second [[backend]] on the shared
+# fixtures/siros-verifier: siros-verifier-core's service accepts exactly one
+# openid4vp backend (service/src/main.rs: "exactly one backend of type
+# openid4vp is required"), and `transaction_data` is backend-wide - every
+# armed request of the backend serves the entries, and the §4.2 arm-time
+# validation refuses any DCQL whose credential ids the entries do not name.
+# On the shared verifier that would break every other preset (the nym zkp
+# query, the registry catalog's queries) at arm. Here the single backend
+# serves exactly one query, the entry names it, and every arm is a TS12 arm.
+#
+# The transaction type: the wallet side of this deployment (siros-wallet-core
+# v0.15.0) admits exactly EC TS12 §4.3's four types at its engine gate
+# (engine-core/src/oid4vp/transaction_data.rs, KNOWN_TRANSACTION_DATA_TYPES)
+# and holds the typed payload rulebooks for them; the qes_authorization type
+# the ITP's VP-04 names is not among them. The entry below is therefore
+# §4.3.1's payment type with the §4.3.1 REQUIRED payload members - the same
+# wire shape siros-verifier-core's own TS12 battery drives
+# (tests/ts12_transaction_data.rs) and the alignment contract the
+# wallet-core suite composes against.
+#
+# Values are injected by fly-up; the state key and signing key remain secrets.
+base_url = "${SIROS_VERIFIER_BASE_URL}"
+state_encryption_key = "${SIROS_VERIFIER_STATE_KEY}"
+previous_state_encryption_keys = ["${SIROS_VERIFIER_PREVIOUS_STATE_KEY}"]
+cookie_name = "SIROS_VERIFIER_STATE"
+cookie_secure = true
+cookie_same_site = "None"
+state_cookie_max_age = 900
+attributes = "/etc/siros-verifier/attributes.toml"
+
+[logging]
+level = "info"
+format = "json"
+
+[[frontend]]
+type = "ui"
+name = "ui"
+  [frontend.config]
+  # No registry_url: the registry catalog's presets carry their own
+  # credential ids, and the §4.2 arm validation refuses any DCQL whose
+  # ids the transaction_data entries do not name - this UI serves the
+  # one configured preset (the VP-04-shaped query below) plus whatever
+  # matching custom DCQL an operator posts.
+  invocations = ["qr", "dc-api", "link"]
+  schemes = ["openid4vp", "haip", "haip-vp", "mdoc-openid4vp"]
+
+  [[frontend.config.presets]]
+  id = "ts12_pid_family_name"
+  label = "TS12: PID family_name + SCA payment transaction data"
+  dcql = { credentials = [ { id = "eudi_pid", format = "dc+sd-jwt", meta = { vct_values = ["urn:eudi:pid:arf-1.8:1"] }, claims = [ { path = ["family_name"] }, { path = ["personal_administrative_number"] } ] } ] }
+
+[[frontend]]
+type = "oidc"
+name = "OIDC"
+  [frontend.config]
+  signing_key_path = "/pki/verifier_ec_private.pem"
+  signing_algorithm = "ES256"
+  signing_key_id = "siros-verifier-op"
+
+  [[frontend.config.clients]]
+  client_id = "mini-oidc-rp"
+  redirect_uris = ["${SIROS_VERIFIER_OIDC_REDIRECT_URI}"]
+  response_types = ["code"]
+  grant_types = ["authorization_code", "refresh_token"]
+  token_endpoint_auth_method = "none"
+
+[[backend]]
+type = "openid4vp"
+name = "vp"
+  [backend.config]
+  request_signing_key_path = "/pki/verifier_ec_private.pem"
+  request_certificate_chain_path = "/pki/verifier_ec_chain.pem"
+  pdp_endpoint = "${SIROS_VERIFIER_PDP_ENDPOINT}"
+  pdp_id = "go-trust"
+  # Fly's encrypted private WireGuard network is the trusted local network here.
+  allow_insecure_http = true
+  receipt_key_id = "siros-receipt"
+  receipt_issuer = "siros-verifier-core"
+  receipt_audience = "vp"
+  max_receipt_ttl_secs = 300
+  role = "pid-provider"
+  # The GDC registry's status-list tokens embed the signer as a JOSE `jwk`
+  # with no certificate chain (the IETF Token Status List shape) - the same
+  # shape as the shared verifier, and the same opt-in for it.
+  status_list_key_source = "x5c-or-jwk"
+  request_ttl_secs = 300
+  subject_pointer = "/personal_administrative_number"
+  # The VP-04-shaped query: the PID credential with the family_name claim
+  # (plus the personal_administrative_number the deployment's OIDC subject
+  # is derived from - see docs/SIROS-VERIFIER.md).
+  dcql = { credentials = [ { id = "eudi_pid", format = "dc+sd-jwt", meta = { vct_values = ["urn:eudi:pid:arf-1.8:1"] }, claims = [ { path = ["family_name"] }, { path = ["personal_administrative_number"] } ] } ] }
+  attribute_map = { surname = "/family_name" }
+
+  # TS12 §4.2: the deployment's transaction-data entries - base64url JSON
+  # objects, served on EVERY armed request of this backend (that is the
+  # member's semantics: the entries are the backend's standing transaction).
+  # The §4.2 members: `type` (§4.3.1's payment), `credential_ids` (the DCQL
+  # credential query id above), `transaction_data_hashes_alg` (["sha-256"],
+  # the interop algorithm - OpenID4VP B.3.3.1) and the `payload` - a
+  # §4.3.1 payment: transaction_id, date_time, the payee's REQUIRED name/id,
+  # currency and amount. The amount is a two-digit decimal on purpose: the
+  # verifier re-encodes each entry at arm (injecting the alg member) and the
+  # wallet's §4.3.1 amount rule demands exactly the currency's minor-unit
+  # digits - a trailing-zero amount like 100.00 re-encodes to 100.0 and the
+  # wallet refuses the entry.
+  #
+  # The decoded entry (compact JSON, base64url without padding):
+  #   {"type":"urn:eudi:sca:payment:1",
+  #    "credential_ids":["eudi_pid"],
+  #    "transaction_data_hashes_alg":["sha-256"],
+  #    "payload":{
+  #      "transaction_id":"gdc-ts12-test-transaction-001",
+  #      "date_time":"2026-12-07T12:00:00Z",
+  #      "payee":{"name":"SIROS GDC Test Payee","id":"payee-gdc-001"},
+  #      "currency":"EUR",
+  #      "amount":100.25}}
+  transaction_data = [
+    "eyJ0eXBlIjoidXJuOmV1ZGk6c2NhOnBheW1lbnQ6MSIsImNyZWRlbnRpYWxfaWRzIjpbImV1ZGlfcGlkIl0sInRyYW5zYWN0aW9uX2RhdGFfaGFzaGVzX2FsZyI6WyJzaGEtMjU2Il0sInBheWxvYWQiOnsidHJhbnNhY3Rpb25faWQiOiJnZGMtdHMxMi10ZXN0LXRyYW5zYWN0aW9uLTAwMSIsImRhdGVfdGltZSI6IjIwMjYtMTItMDdUMTI6MDA6MDBaIiwicGF5ZWUiOnsibmFtZSI6IlNJUk9TIEdEQyBUZXN0IFBheWVlIiwiaWQiOiJwYXllZS1nZGMtMDAxIn0sImN1cnJlbmN5IjoiRVVSIiwiYW1vdW50IjoxMDAuMjV9fQ",
+  ]
+
+  [backend.config.storage]
+  backend = "mongodb"
+  uri = "${SIROS_VERIFIER_MONGODB_URI}"
+  database = "siros_verifier"
+  collection = "presentation_flows"

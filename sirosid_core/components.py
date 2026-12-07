@@ -176,6 +176,26 @@ SIROS_VERIFIER_COMPONENT = {
     "checks": "/health",
 }
 
+# The TS12 verifier (EC TS12 v1.0.1, the SCA transaction-data flow): a
+# SECOND siros-verifier-core app, dedicated to the transaction_data test
+# surface, enabled only by an explicit image pin like siros-verifier.
+# Why a second app rather than a second [[backend]] on the shared one:
+# siros-verifier-core's service accepts EXACTLY ONE openid4vp backend
+# (service/src/main.rs: "exactly one backend of type openid4vp is
+# required"), and `transaction_data` is backend-wide — every armed
+# request of the backend serves the entries, and the §4.2 arm-time
+# validation refuses any DCQL whose credential ids the entries do not
+# name. On the shared verifier that would break every other preset (the
+# nym zkp query, the registry catalog's queries) at arm; a dedicated
+# app keeps the shared verifier byte-identical while giving the TS12
+# flow its own endpoint. It shares the environment's verifier signing
+# leaf, so its x509_hash identity is already whitelisted.
+SIROS_VERIFIER_TS12_COMPONENT = {
+    "name": "siros-verifier-ts12",
+    "ports": [{"internal": 9001, "public": True}],
+    "checks": "/health",
+}
+
 # Optional WRPAC/WRPRC registrar (ETSI TS 119 475 / 119 411-8), enabled only by
 # an explicit `wrpac-registrar` image pin like siros-verifier. Serves a
 # siros-wrpac-tool deployment's published public/ directory (the LoTE, the
@@ -254,6 +274,7 @@ def with_optional_components(components: list, images: dict) -> list:
             inserted.append(comp)
         out = inserted
     for gate, component in (("siros-verifier", SIROS_VERIFIER_COMPONENT),
+                            ("siros-verifier-ts12", SIROS_VERIFIER_TS12_COMPONENT),
                             ("flow-core", FLOW_CORE_COMPONENT)):
         if gate in images and not any(c["name"] == component["name"] for c in out):
             inserted = []
