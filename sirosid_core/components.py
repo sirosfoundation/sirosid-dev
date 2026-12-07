@@ -388,7 +388,8 @@ def lifecycle_component_names() -> list:
     stop / start walk this, so an optional component's app - the headless
     holder's volume holds its WSCD keys - is destroyed, kept or stopped with
     the rest instead of orphaned. Callers skip apps that do not exist."""
-    optional = [WMP_ENGINE_COMPONENT, WRPAC_REGISTRAR_COMPONENT, HEADLESS_HOLDER_COMPONENT]
+    optional = [SIROS_VERIFIER_TS12_COMPONENT, WMP_ENGINE_COMPONENT, WRPAC_REGISTRAR_COMPONENT,
+                HEADLESS_HOLDER_COMPONENT]
     return component_names() + [c["name"] for c in optional]
 
 

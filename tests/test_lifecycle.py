@@ -45,7 +45,7 @@ class DestroyInstanceTests(unittest.TestCase):
         self.assertEqual(fake.apps, {})
         # The conformance and image-gated optional apps were never there:
         # attempted, nothing to do.
-        optional = {"wmp-engine", "wrpac-registrar", "headless-holder"}
+        optional = {"wmp-engine", "wrpac-registrar", "headless-holder", "siros-verifier-ts12"}
         self.assertTrue(all("conformance" in a or a.rsplit("-", 1)[-1] in optional or
                             any(a.endswith(o) for o in optional) for a in report.absent))
 
