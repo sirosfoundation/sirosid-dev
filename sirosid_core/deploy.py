@@ -1128,10 +1128,14 @@ def _siros_issuer_config(naming: Naming) -> str:
         "SIROS_ISSUER_BASE_URL": naming.url("siros-issuer"),
         "SIROS_ISSUER_PDP_ENDPOINT": f"http://{naming.addr('pdp')}/evaluation",
         # The siros-status-service test instance (the operator's directive:
-        # no status service bundled in the environment — the real service's
-        # shared test deployment; the client builds /token and /allocate on
-        # the base).
-        "SIROS_ISSUER_STATUS_BASE_URL": "https://api.t.status.siros.org",
+        # no status service bundled in the environment — the shared test
+        # deployment). The SPLIT the real service's shape demands: the AS
+        # (auth.t — the /token endpoint takes the RFC 7523 client
+        # assertion) and the ingestion (api.t — the ingress-router fronts
+        # the farm with the access-token bearer). Both verified live with a
+        # throwaway-key probe: the token issued, the index allocated.
+        "SIROS_ISSUER_STATUS_AS_URL": "https://auth.t.status.siros.org",
+        "SIROS_ISSUER_STATUS_INGESTION_URL": "https://api.t.status.siros.org",
     }
     fixture = resources.root / "fixtures" / "siros-issuer" / "config.fly.toml"
     text = fixture.read_text()

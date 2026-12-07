@@ -99,8 +99,16 @@ url = "${SIROS_ISSUER_PDP_ENDPOINT}"
 # exchange) and <ingestion_url>/allocate (the index allocation) on these
 # bases; the test instance serves the whole API on the one host.
 [status_service]
-as_url = "${SIROS_ISSUER_STATUS_BASE_URL}"
-ingestion_url = "${SIROS_ISSUER_STATUS_BASE_URL}"
+# The split the real service's deployment shape demands (the realeyes
+# config's own comment named it): the AS and the ingestion are SEPARATE
+# deployables behind the ingress-router's token validation. The test
+# instance: the AS at auth.t (its /token takes the RFC 7523 client
+# assertion; its JWKS at /.well-known/jwks.json), the ingestion at api.t
+# (the /allocate behind the access-token bearer). Both verified live with
+# a throwaway-key probe: token OK, allocate OK (list
+# lists.t.status.siros.org/lists/…, the index served).
+as_url = "${SIROS_ISSUER_STATUS_AS_URL}"
+ingestion_url = "${SIROS_ISSUER_STATUS_INGESTION_URL}"
 
 [rate_limit]
 offer_per_minute = 60
