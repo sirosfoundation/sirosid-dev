@@ -410,7 +410,7 @@ images:
   # are merged and released; #163 (WMP bridge) and #472 (sign-stage refusal) were CLOSED unmerged, so they are no longer in this image.
   # Rollback: registry.fly.io/sirosid-gdc-wallet-backend:local-1793194150 (the integration-12 local build, engine d7d11ac).
   # 2026-11-11: bumped from 0.25.1 to the 0.25.2 release.
-  wallet-backend: ghcr.io/sirosfoundation/go-wallet-backend:0.25.5
+  wallet-backend: ghcr.io/sirosfoundation/go-wallet-backend:0.26.0
   # previous pins: faa5e63 = local-1792560364; PR 469 only = local-1792473614
 
   # The rest of the SIROS components, at the last RELEASED version as of 2026-10-08. Pinned here, not in
@@ -435,7 +435,7 @@ images:
   # permanent log noise + cold-boot timeout chain from the #245 live repro).
   # Previous: 0.26.2 (verifier_ids from the whitelist, #218).
   # 2026-11-12: 0.29.1 -> 0.29.2 (latest release; same deploy as the status-list-signers whitelist, #143).
-  pdp: ghcr.io/sirosfoundation/go-trust:0.31.0
+  pdp: ghcr.io/sirosfoundation/go-trust:0.32.0
   # The Rust WMP engine (siros-wallet-core engine-server) - the drop-in
   # `--mode=engine` replacement the native SDKs' remote mode speaks
   # (HTTP+SSE through wallet-proxy's /wmp-engine/, like the local
@@ -860,7 +860,7 @@ images:
   # relays ciphertext only - the wallet-core #59/#69 era), #184 (the
   # credential_accepted notifications), #469 (the multi-configuration
   # issuance). Found driving the realeyes web-wallet handover.
-  wallet-frontend: ghcr.io/sirosfoundation/wallet-frontend:0.7.0
+  wallet-frontend: ghcr.io/sirosfoundation/wallet-frontend:0.8.2
   #   mini-oidc 0.0.6 is the newest release (the values-fly.yaml pin).
   # env-admin 0.1.2 adds additive-verifier re-registration after storage resets.
   # Built from a clean sirosid-dev tree at 0bf082dc2c4691843d8af572ecd60869b2d675ef.
@@ -1203,9 +1203,17 @@ values:
         # back to) is pinned the same way. A registry added to this
         # environment later must be added to `default` below too.
         default_policy: default
+        # go-trust >= 0.32.0 refuses to start when registries.whitelist maps actions that have no
+        # policy of their own (credential-issuer, issue, issuer, pid-provider, wallet_provider)
+        # unless this says they are judged by default_policy, which is what happened before.
+        fail_closed_on_unknown_action: false
         policies:
           default:
             description: "Everything but the status-list signer: the real registries only, never always-trusted"
+            # go-trust >= 0.32.0 refuses to start unless the default policy states its key
+            # binding. false is what the unset default did before; the registries above are the gate.
+            constraints:
+              require_key_binding: false
             registries: &real-registries
               - sirosid-gdc Fly whitelist
               - didweb-registry
