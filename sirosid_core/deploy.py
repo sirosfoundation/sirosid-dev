@@ -141,6 +141,13 @@ def generate_pki(ctx: DeployContext) -> Path:
     # request objects with. Unset, an environment's certificate is left exactly as it is.
     if ((ctx.spec.values or {}).get("verifier") or {}).get("signingCertDnsSan"):
         env_vars["SIGNING_CERT_VERIFIER_HOST"] = naming.host("vc-verifier")
+    # The same, for the apigw (values.issuer.apigw.signingCertDnsSan): when it asks a wallet for a presentation during
+    # issuance (a PID-authenticated type such as eucc) its request object carries client_id x509_san_dns:<its host>,
+    # signed with this certificate. A wallet that checks OpenID4VP's rule (the client_id host must be one of the
+    # leaf's DNS SANs) refuses it ("flow start failed ... does not match the certificate's SAN DNS names") when only
+    # the URI SAN names the apigw.
+    if (((ctx.spec.values or {}).get("issuer") or {}).get("apigw") or {}).get("signingCertDnsSan"):
+        env_vars["SIGNING_CERT_APIGW_HOST"] = naming.host("vc-apigw")
     if "siros-verifier" in (getattr(ctx.spec, "images", {}) or {}):
         env_vars["SIROS_VERIFIER_HOST"] = naming.host("siros-verifier")
     if "flow-core" in (getattr(ctx.spec, "images", {}) or {}):
