@@ -52,6 +52,22 @@ name = "ui"
   schemes = ["openid4vp", "haip", "haip-vp", "mdoc-openid4vp"]
 
   [[frontend.config.presets]]
+  id = "ts12_sca_payment"
+  label = "TS12: SCA-Card (DPC) payment authorisation"
+  # The SCA attestation itself (EC TS12 §3): the card credential with its
+  # network claim - the §3.6 KB binds the payment entry's hashes over this
+  # presentation. All four signed claims are selectively disclosable
+  # (rb-sca-card-dpc §3.1); the query asks for the network (the
+  # payment-relevant check) and the credential identifier.
+  # The vct_values: the WE BUILD base type AND the gdc issuer-core
+  # instance's host-bound vct (sirosid-dev #211's instance - the
+  # credentials it issues carry the issuer-specific vct the rulebook's
+  # model names, resolved from the TS11 catalogue: registry.siros.org
+  # serves the type, the instance's scope map and its #64 vct route
+  # carry it).
+  dcql = { credentials = [ { id = "sca_card_dpc", format = "dc+sd-jwt", meta = { vct_values = ["https://webuildconsortium.eu/sca/sca-card-dpc/1.0", "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/card/1.0"] }, claims = [ { path = ["network"] }, { path = ["credential_id"] } ] } ] }
+
+  [[frontend.config.presets]]
   id = "ts12_pid_family_name"
   label = "TS12: PID family_name + SCA payment transaction data"
   dcql = { credentials = [ { id = "eudi_pid", format = "dc+sd-jwt", meta = { vct_values = ["urn:eudi:pid:arf-1.8:1"] }, claims = [ { path = ["family_name"] }, { path = ["personal_administrative_number"] } ] } ] }
@@ -123,6 +139,14 @@ name = "vp"
   #      "amount":100.25}}
   transaction_data = [
     "eyJ0eXBlIjoidXJuOmV1ZGk6c2NhOnBheW1lbnQ6MSIsImNyZWRlbnRpYWxfaWRzIjpbImV1ZGlfcGlkIl0sInRyYW5zYWN0aW9uX2RhdGFfaGFzaGVzX2FsZyI6WyJzaGEtMjU2Il0sInBheWxvYWQiOnsidHJhbnNhY3Rpb25faWQiOiJnZGMtdHMxMi10ZXN0LXRyYW5zYWN0aW9uLTAwMSIsImRhdGVfdGltZSI6IjIwMjYtMTItMDdUMTI6MDA6MDBaIiwicGF5ZWUiOnsibmFtZSI6IlNJUk9TIEdEQyBUZXN0IFBheWVlIiwiaWQiOiJwYXllZS1nZGMtMDAxIn0sImN1cnJlbmN5IjoiRVVSIiwiYW1vdW50IjoxMDAuMjV9fQ",
+    # The SCA-Card entry: the same §4.3.1 payment shape, its credential_ids
+    # naming the SCA preset's query id. The wallet binds the entries its
+    # presented queries name (siros-presentation's Transactions::select
+    # filters by credential_ids), and the verifier accepts the presented
+    # hashes as a subset of the served entries - so the two presets coexist
+    # on the one backend-wide list, each arm serving both, each
+    # presentation binding its own.
+    "eyJ0eXBlIjoidXJuOmV1ZGk6c2NhOnBheW1lbnQ6MSIsImNyZWRlbnRpYWxfaWRzIjpbInNjYV9jYXJkX2RwYyJdLCJ0cmFuc2FjdGlvbl9kYXRhX2hhc2hlc19hbGciOlsic2hhLTI1NiJdLCJwYXlsb2FkIjp7InRyYW5zYWN0aW9uX2lkIjoiZ2RjLXRzMTItc2NhLWNhcmQtcGF5bWVudC0wMDEiLCJkYXRlX3RpbWUiOiIyMDI2LTEyLTA3VDEyOjAwOjAwWiIsInBheWVlIjp7Im5hbWUiOiJTSVJPUyBHREMgVGVzdCBQYXllZSIsImlkIjoicGF5ZWUtZ2RjLTAwMSJ9LCJjdXJyZW5jeSI6IkVVUiIsImFtb3VudCI6MTAwLjI1fX0",
   ]
 
   [backend.config.storage]
