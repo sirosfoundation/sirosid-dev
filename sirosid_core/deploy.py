@@ -677,7 +677,7 @@ def deploy_component(ctx: DeployContext, comp: dict):
         # x5chain matches) and mounts it as a secret.
         fly.ensure_secret(app, "scaIssuerJwk", _pem_to_jwk(pki_dir / "sca_issuer_ec_private.pem"))
         issuer_config_path = out_dir / "siros-issuer-config.toml"
-        issuer_config_path.write_text(_siros_issuer_config(naming))
+        issuer_config_path.write_text(_siros_issuer_config(naming, resources))
         deploy_args += [
             "--file-local", f"/etc/siros-issuer/config.toml={issuer_config_path}",
             "--file-secret", "/etc/siros-issuer/signing.jwk=scaIssuerJwk",
@@ -1116,7 +1116,7 @@ def _pem_to_jwk(pem_path: Path) -> str:
     return result.stdout.strip()
 
 
-def _siros_issuer_config(naming: Naming) -> str:
+def _siros_issuer_config(naming: Naming, resources: Resources) -> str:
     """Render fixtures/siros-issuer/config.fly.toml for one environment.
 
     The Rust issuer does no env expansion of its own (unlike the Rust
