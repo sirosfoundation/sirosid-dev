@@ -65,7 +65,7 @@ name = "ui"
   # model names, resolved from the TS11 catalogue: registry.siros.org
   # serves the type, the instance's scope map and its #64 vct route
   # carry it).
-  dcql = { credentials = [ { id = "sca_card_dpc", format = "dc+sd-jwt", meta = { vct_values = ["https://webuildconsortium.eu/sca/sca-card-dpc/1.0", "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/card/1.0"] }, claims = [ { path = ["network"] }, { path = ["credential_id"] } ] } ] }
+  dcql = { credentials = [ { id = "sca_card_dpc", format = "dc+sd-jwt", meta = { vct_values = ["https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/card/1.0", "https://webuildconsortium.eu/sca/sca-card-dpc/1.0"] }, claims = [ { path = ["network"] }, { path = ["credential_id"] } ] } ] }
 
   [[frontend.config.presets]]
   id = "ts12_pid_family_name"

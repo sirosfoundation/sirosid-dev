@@ -38,13 +38,21 @@ pre_authorized_client_auth = "optional"
 [authorization.attestation.wallet]
 mode = ""
 
-# The TS12 scopes: one per §2.2 flavor, each naming the type's BASE vct - the
-# identifier the catalogue publishes it under (registry.siros.org). Every scope
-# here is also named in [catalog] serve below.
+# The TS12 scopes: one per §2.2 flavor, naming the SIROS-OWNED vcts
+# (registry.siros.org #35's step 3): the wallet's §3 gate reads category
+# and transaction_data_types from the CREDENTIAL'S OWN vct document and
+# does not follow extends, so the issued credentials must carry the
+# vcts whose published documents hold the members (the per-deployment
+# publication model the rulebooks name — the issuer-specific vct
+# extending the WE BUILD base). The registry publishes the three
+# SIROS-owned documents; every scope here is also named in [catalog]
+# serve below. ORDERING: the registry publications land BEFORE the
+# fly-up of this config — a selected name the mirror lacks is a startup
+# error (fail-closed by design).
 [authorization.scopes]
-sca_card_dpc = "https://webuildconsortium.eu/sca/sca-card-dpc/1.0"
-sca_iban = "https://webuildconsortium.eu/sca/sca-iban/1.0"
-sca_user = "https://webuildconsortium.eu/sca/sca-user/1.0"
+sca_card_dpc = "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/card/1.0"
+sca_iban = "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/iban/1.0"
+sca_user = "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/user/1.0"
 
 [signing]
 # The Document Signer: a dedicated identity off this environment's rootCA
@@ -89,9 +97,9 @@ refresh_seconds = 300
 # without a selection). A name the mirror does not carry is a startup error, so a
 # type is added here only once the catalogue publishes it.
 serve = [
-  "https://webuildconsortium.eu/sca/sca-card-dpc/1.0",
-  "https://webuildconsortium.eu/sca/sca-iban/1.0",
-  "https://webuildconsortium.eu/sca/sca-user/1.0",
+  "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/card/1.0",
+  "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/iban/1.0",
+  "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/user/1.0",
 ]
 
 [pdp]
