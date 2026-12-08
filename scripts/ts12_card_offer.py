@@ -92,10 +92,12 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--env", default="gdc", help="the environment (default gdc)")
     p.add_argument("--network", default="mastercard", help="the card network")
-    p.add_argument("--doc", type=lambda x: int(x, 16), default=0x0001,
-                    help="the demo card's serial (hex; each run a fresh one)")
+    p.add_argument("--doc", type=lambda x: int(x, 16),
+                    default=None,
+                    help="the demo card's serial (hex; random each run by default)")
     args = p.parse_args()
-    mint(args.env, args.network, args.doc)
+    import random
+    mint(args.env, args.network, args.doc if args.doc is not None else random.randrange(0x10000))
 
 
 if __name__ == "__main__":

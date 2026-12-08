@@ -107,12 +107,27 @@ async function bankOffer() {
 }
 
 // ── The merchant: arm the payment request, poll the status ────────────────
-const arms = new Map();  // armId -> { authorization_request, status_uri, ... }
+// armId -> { authorization_request, status_uri, cookie, expires_at }.
+// The verifier's /vp/status is keyed to the __Host-SIROS_VERIFIER_STATE
+// cookie the arm's POST /ui/start/qr sets — the status fetch must send it
+// back (the review's blocker: without it the verifier answers 401 and the
+// poll never completes).
+const arms = new Map();
 
 async function shopArm() {
-  const armed = await postJson(`${verifierUrl}/ui/start/qr`, { preset: "ts12_sca_payment" });
+  const response = await fetch(`${verifierUrl}/ui/start/qr`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preset: "ts12_sca_payment" }),
+  });
+  const armed = await response.json();
+  const cookie = (response.headers.get("set-cookie") || "")
+    .split(/,(?=[^;]+=)/).map(c => c.split(";")[0]).join("; ");
   const armId = Math.random().toString(36).slice(2, 12);
-  arms.set(armId, armed);
+  // Evict after the arm's TTL (the verifier's request_ttl_secs, 300) plus
+  // slack — arms grow without bound otherwise (the review's smaller note).
+  arms.set(armId, { ...armed, cookie, expires_at: Date.now() + 3600e3 });
+  for (const [id, arm] of arms) if (arm.expires_at < Date.now()) arms.delete(id);
   const qr = await QRCode.toString(armed.authorization_request, { type: "svg", margin: 1 });
   return { arm_id: armId, authorization_request: armed.authorization_request, qr_svg: qr };
 }
@@ -120,7 +135,9 @@ async function shopArm() {
 async function shopStatus(armId) {
   const armed = arms.get(armId);
   if (!armed) throw Object.assign(new Error("no such arm"), { status: 404 });
-  const status = await fetch(armed.status_uri).then(r => r.json()).catch(() => ({}));
+  const response = await fetch(armed.status_uri,
+    armed.cookie ? { headers: { Cookie: armed.cookie } } : {});
+  const status = await response.json().catch(() => ({}));
   return { state: status.state || status.status || "pending", ...status };
 }
 
@@ -223,7 +240,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === "GET" && url.pathname === "/healthz") return send(200, { status: "ok" });
     if (req.method === "GET" && url.pathname === "/bank") return send(200, bankPage, "text/html");
-    if (req.method === "GET" && url.pathname === "/shop" || url.pathname === "/") {
+    if (req.method === "GET" && (url.pathname === "/shop" || url.pathname === "/")) {
       return send(200, shopPage, "text/html");
     }
     if (req.method === "POST" && url.pathname === "/api/bank/offer") {

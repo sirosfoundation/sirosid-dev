@@ -33,6 +33,10 @@ allocates from the test status service.
 (The CLI form — `make ts12-card-offer` — mints the same offer and prints
 the QR in the terminal for the scripted demos.)
 
+*Operational note*: the bank page's offer API is unauthenticated and mints
+with the issuer's Document Signer key (the mounted secret) — acceptable for
+synthetic gdc demo data on a test environment; not a production posture.
+
 ### 3. The merchant page
 
 Open **https://sirosid-gdc-ts12-demo.fly.dev/shop** — Siro Web Shop: the
