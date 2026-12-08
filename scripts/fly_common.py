@@ -25,7 +25,7 @@ from sirosid_core.assets import (  # noqa: E402,F401  (re-exported: the CLI scri
 from sirosid_core.components import (  # noqa: E402,F401
     CONFORMANCE_COMPONENTS, FLOW_CORE_COMPONENT, FLY_REGION_FALLBACK, HEADLESS_HOLDER_COMPONENT,
     MINI_OIDC_APIGW_CLIENT_ID, MINI_OIDC_APIGW_CLIENT_SECRET, SIROS_VERIFIER_COMPONENT,
-    SIROS_VERIFIER_TS12_COMPONENT, STORAGE_APPS,
+    SIROS_ISSUER_COMPONENT, SIROS_VERIFIER_TS12_COMPONENT, STORAGE_APPS,
     VOLUME_SIZE_GB, WMP_ENGINE_COMPONENT, WRPAC_REGISTRAR_COMPONENT, build_components, component_names,
     volume_name, with_optional_components)
 from sirosid_core.fly import FlyClient, FlyError, detect_region  # noqa: E402,F401
@@ -71,7 +71,7 @@ FLY_ORG = "sirosfoundation"
 # The deployment order; the two pins above are the only repo-file input.
 COMPONENTS = build_components(MINI_OIDC_IMAGE, ENV_ADMIN_IMAGE)
 KNOWN_COMPONENTS = COMPONENTS + [SIROS_VERIFIER_COMPONENT, SIROS_VERIFIER_TS12_COMPONENT,
-                                FLOW_CORE_COMPONENT,
+                                SIROS_ISSUER_COMPONENT, FLOW_CORE_COMPONENT,
                                 WMP_ENGINE_COMPONENT, WRPAC_REGISTRAR_COMPONENT,
                                 HEADLESS_HOLDER_COMPONENT]
 
