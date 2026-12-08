@@ -14,6 +14,7 @@ and raises RegistrationError for "not ready yet, retry".
 import json
 import os
 import shlex
+import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -144,6 +145,12 @@ def generate_pki(ctx: DeployContext) -> Path:
         env_vars["SIROS_VERIFIER_HOST"] = naming.host("siros-verifier")
     if "flow-core" in (getattr(ctx.spec, "images", {}) or {}):
         env_vars["FLOW_CORE_HOST"] = naming.host("flow-core")
+    # The TS12 SCA issuer's Document Signer leaf (the dedicated gdc
+    # siros-issuer-core instance): the URI SAN naming its host is what
+    # wallets and the PDP derive the issuer identity from (the flow-core
+    # pair's DNS-SAN pattern, the realeyes deployment's URI-SAN shape).
+    if "siros-issuer" in (getattr(ctx.spec, "images", {}) or {}):
+        env_vars["SCA_ISSUER_HOST"] = naming.host("siros-issuer")
     # The wallet-provider leaf's SAN (ETSI-model WIAs identify the provider by
     # the x5c leaf's SAN; the leaf was SAN-less, so ETSI-shape WIAs were
     # unidentifiable - see create-pki.sh's WALLET_PROVIDER_SAN_HOST block).
@@ -656,6 +663,26 @@ def deploy_component(ctx: DeployContext, comp: dict):
                 deploy_args += ["--file-secret", f"{mount_path}={secret}"]
             else:
                 deploy_args += ["--file-local", f"{mount_path}={path}"]
+    elif name == "siros-issuer":
+        # The TS12 SCA issuer (siros-issuer-core, the Rust issuer): the
+        # dedicated gdc instance. Config rendered from
+        # fixtures/siros-issuer/config.fly.toml (the Rust issuer does no env
+        # expansion of its own — every ${VAR} substituted here, the same
+        # single-source-of-truth as _flow_core_config). The [catalog]
+        # mirrors name the TS11 catalogue (registry.siros.org/schemas) —
+        # NO local catalog files (the operator's rule: the VCTs come from
+        # the catalogue, never vendored), so nothing of the catalog mounts.
+        # The [signing] jwk_path wants a JWK (the service's parser): the
+        # deploy converts the PKI private PEM to a JWK (same key, so the
+        # x5chain matches) and mounts it as a secret.
+        fly.ensure_secret(app, "scaIssuerJwk", _pem_to_jwk(pki_dir / "sca_issuer_ec_private.pem"))
+        issuer_config_path = out_dir / "siros-issuer-config.toml"
+        issuer_config_path.write_text(_siros_issuer_config(naming))
+        deploy_args += [
+            "--file-local", f"/etc/siros-issuer/config.toml={issuer_config_path}",
+            "--file-secret", "/etc/siros-issuer/signing.jwk=scaIssuerJwk",
+            "--file-local", f"/etc/siros-issuer/sca_issuer_ec_chain.pem={pki_dir / 'sca_issuer_ec_chain.pem'}",
+        ]
     elif name == "flow-core":
         # siros-flow-core (the general flow service): the additional
         # trusted verifier AND issuer — one app, one port. Its
@@ -1068,6 +1095,59 @@ def _fresh_flow_integrator_jwk() -> str:
         "d": b64u(d), "x": b64u(point[1:33]), "y": b64u(point[33:]),
         "kid": f"flow-integrator-{int(time.time())}", "alg": "ES256", "use": "sig",
     })
+
+
+def _pem_to_jwk(pem_path: Path) -> str:
+    """A PKCS8 EC private PEM as a JWK JSON string (node:crypto's native JWK
+    export — jose imports keys non-extractable, so it cannot round-trip
+    this). Deterministic: the same key every time, so no state file — the
+    PEM is the state. (The realeyes deploy's helper, verbatim.)"""
+    script = (
+        "const { createPrivateKey } = require('node:crypto');\n"
+        "const pem = require('node:fs').readFileSync(process.argv[1], 'utf8');\n"
+        "const jwk = createPrivateKey(pem).export({ format: 'jwk' });\n"
+        "jwk.kty = 'EC'; jwk.crv = 'P-256'; jwk.alg = 'ES256'; jwk.use = 'sig';\n"
+        "process.stdout.write(JSON.stringify(jwk));\n"
+    )
+    result = subprocess.run(["node", "-e", script, str(pem_path)],
+                           capture_output=True, text=True)
+    if result.returncode != 0 or not result.stdout.strip().startswith("{"):
+        raise DeployError(f"could not convert {pem_path} to a JWK: {result.stderr.strip()}")
+    return result.stdout.strip()
+
+
+def _siros_issuer_config(naming: Naming) -> str:
+    """Render fixtures/siros-issuer/config.fly.toml for one environment.
+
+    The Rust issuer does no env expansion of its own (unlike the Rust
+    verifier's proxy.toml), so every ${VAR} is substituted here, at deploy
+    time — the same single-source-of-truth approach as _flow_core_config,
+    keeping the fixture file as the editable shape.
+    """
+    values = {
+        "SIROS_ISSUER_BASE_URL": naming.url("siros-issuer"),
+        "SIROS_ISSUER_PDP_ENDPOINT": f"http://{naming.addr('pdp')}/evaluation",
+        # The siros-status-service test instance (the operator's directive:
+        # no status service bundled in the environment — the shared test
+        # deployment). The SPLIT the real service's shape demands: the AS
+        # (auth.t — the /token endpoint takes the RFC 7523 client
+        # assertion) and the ingestion (api.t — the ingress-router fronts
+        # the farm with the access-token bearer). Both verified live with a
+        # throwaway-key probe: the token issued, the index allocated.
+        "SIROS_ISSUER_STATUS_AS_URL": "https://auth.t.status.siros.org",
+        "SIROS_ISSUER_STATUS_INGESTION_URL": "https://api.t.status.siros.org",
+    }
+    fixture = resources.root / "fixtures" / "siros-issuer" / "config.fly.toml"
+    text = fixture.read_text()
+    for var, value in values.items():
+        text = text.replace("${" + var + "}", value)
+    # Only the KNOWN keys must be gone: the template's own comments may
+    # mention ${...} (its header explains the substitution), and a stray
+    # in a comment is inert (the service does no expansion of its own).
+    for var in values:
+        if "${" + var + "}" in text:
+            raise DeployError(f"siros-issuer config template still carries an unsubstituted ${{{var}}}")
+    return text
 
 
 def _flow_core_config(naming: Naming) -> str:
