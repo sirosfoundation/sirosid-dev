@@ -504,24 +504,23 @@ images:
   # closed-set default — and #35 the OTel spine). Digest:
   # sha256:071418bb4eaa34dbd6ab0a27fde4c1df90cc0150dca34d0b78a99754b153b7e0.
   flow-core: registry.fly.io/sirosid-gdc-flow-core:local-1795117651
-  # The TS12 SCA issuer (siros-issuer-core v0.10.0, the Rust issuer): the
-  # dedicated instance serving EC TS12's §2.2 attestations on their
-  # gdc-instance vcts. The TS11 catalogue resolves the types ([catalog]
-  # mirrors = registry.siros.org's paginated listing - the operator's
-  # rules: only issuer-core as the TS12 issuer, no SUNET/vc, no realeyes,
-  # no VCTs vendored into deployments). Source image
-  # ghcr.io/sirosfoundation/siros-issuer-core@sha256:41c0f4a260fa143c55f169fd0c3290cc16fcb0ee14a45e11313a5c95c3533022
-  # (the v0.10.0 release: the full line - the TS12 publication surface, the
-  # hardened #65/#66 catalog rules, the to_issuer/unique commitments of the
-  # v0.9.0 seed-delivery alignment, the #64 vct route, and the configurable
-  # status auth (#74: the assertion+JWK over the credential signer the
-  # default, the four knobs for the production transition)), mirrored into
-  # the Fly registry as digest sha256:9bd2b6cceb6a81be54cb8d1360802aabbc5bf835f76f5fad0a4af9fe564f65ea.
+  # The TS12 SCA issuer (siros-issuer-core v0.11.0, the Rust issuer): the
+  # dedicated instance serving EC TS12's §2.2 attestations. The TS11
+  # catalogue resolves the types ([catalog] mirrors + the v0.11.0 SERVE
+  # selection - only the SCA types load, dodging the registry's PID mdoc
+  # doctype collision; the operator's rules: only issuer-core as the TS12
+  # issuer, no SUNET/vc, no realeyes, no VCTs vendored). Source image
+  # ghcr.io/sirosfoundation/siros-issuer-core@sha256:f0997dbbeabd4b7772933d4efc76f4ded90d11b3badd799460ebabc120ac8528
+  # (the v0.11.0 release: the [catalog] serve selection (#77, issue #76) on
+  # the full v0.10.0 line - the publication surface, the #65/#66 rules,
+  # the commitments, the #64 vct route, the configurable status auth),
+  # mirrored into the Fly registry as digest
+  # sha256:dbdb21aeb8d095f3cba88a505735f76ec3bfad760c89785f0131a3402ef27800.
   # Its status service: the siros-status-service TEST INSTANCE
   # (api.t.status.siros.org - the operator's directive: no status service
   # bundled in this environment; the shared test deployment serves the
   # allocation).
-  siros-issuer: registry.fly.io/sirosid-gdc-siros-issuer:v0.10.0
+  siros-issuer: registry.fly.io/sirosid-gdc-siros-issuer:v0.11.0
   # 2026-11-16: v0.2.9 -> v0.2.15 (the UA fix: engine-adapter-server's
   # reqwest client identifies itself; a UA-less request reads as a bot to
   # verifier-side WAFs and accredify's UAT answered 403 to the
