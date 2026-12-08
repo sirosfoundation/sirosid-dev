@@ -292,7 +292,19 @@ images:
   # sha256:11f89ed768e85f717ff2fac532950ba51e1fc76b4976121c02a688763e94000f. Config: additive only (the v0.1.3 config
   # is compatible — no image+config coupling on this bump). No build. The *-core-* verifier is the primary from
   # here on (the operator's directive, 2026-12-06: the SUNET/vc versions remain deployed but are no longer the focus).
-  siros-verifier: registry.fly.io/sirosid-gdc-siros-verifier:v0.3.0
+  # 2026-12-08: re-pinned to the released siros-verifier-core v0.3.2 — the
+  # release the #210 review asked for: the PER-ARM ENTRY SELECTION (#119 —
+  # the arm serves only the transaction_data entries fully covered by its
+  # DCQL, so the two TS12 presets coexist on the one backend-wide list)
+  # on top of v0.3.1's AS-metadata well-knowns (#117, closing #116: the
+  # ITB+ reference wallet's discovery probes answered), SIGHUP hot-reload,
+  # and the serde_json security bump. Source image
+  # ghcr.io/sirosfoundation/siros-verifier-core@sha256:653eb54add956dc75f992cb49c7b3d9bcd0165223606cd036c3c0b6130425778
+  # (release-verified: signed SBOMs, the conformance report on the release),
+  # mirrored into the Fly registry as digest
+  # sha256:15584db7a0c2a6db22ae03bb8cf091cb833bc6b559c614cd79379c32e08faf9e.
+  # Config: additive only. No build.
+  siros-verifier: registry.fly.io/sirosid-gdc-siros-verifier:v0.3.2
 
   # The TS12 verifier (EC TS12 v1.0.1 — the Strong Customer Authentication
   # transaction-data flow): a SECOND siros-verifier-core app, dedicated to the
@@ -328,7 +340,15 @@ images:
   # live presentation. The flow's last mile is the holder's placeholder
   # matcher (no disclosure selection — the wallet-core "full DCQL matcher"
   # follow-up), which the next headless-holder pin closes.
-  siros-verifier-ts12: registry.fly.io/sirosid-gdc-siros-verifier-ts12:local-1796642402
+  # 2026-12-08: the local build RETIRES — the released v0.3.2 carries the
+  # full TS12 line (#115's §4.2 arm validation and §3.6 evidence, #110,
+  # #114) PLUS the #117 well-knowns AND #119's PER-ARM ENTRY SELECTION
+  # (the both-presets-coexist fix #209's review gated on: the arm serves
+  # only the entries fully covered by its DCQL). Same source image as the
+  # shared verifier's pin (the one binary, two apps), mirrored as digest
+  # sha256:15584db7a0c2a6db22ae03bb8cf091cb833bc6b559c614cd79379c32e08faf9e.
+  # Rollback: local-1796642402 (the feed256 tree).
+  siros-verifier-ts12: registry.fly.io/sirosid-gdc-siros-verifier-ts12:v0.3.2
 
   # Pinned here rather than in values-fly.yaml because that file is shared by
   # every Fly environment and this is gdc's pin, not a vetted default for all
