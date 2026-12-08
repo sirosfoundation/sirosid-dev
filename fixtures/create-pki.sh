@@ -135,6 +135,10 @@ SIGNING_CERT_VERIFIER_SAN_LINE=""
 if [ -n "${SIGNING_CERT_VERIFIER_HOST:-}" ]; then
     SIGNING_CERT_VERIFIER_SAN_LINE="DNS.4 = ${SIGNING_CERT_VERIFIER_HOST}"
 fi
+SIGNING_CERT_APIGW_SAN_LINE=""
+if [ -n "${SIGNING_CERT_APIGW_HOST:-}" ]; then
+    SIGNING_CERT_APIGW_SAN_LINE="DNS.5 = ${SIGNING_CERT_APIGW_HOST}"
+fi
 signing_cert_current() {
     [ -f "${PKI_DIR}/signing_ec.crt" ] || return 1
     local sans
@@ -146,13 +150,16 @@ signing_cert_current() {
         # ", " or line start before and ", " or line end after, so `verifier.example` does not match `x.verifier.example`.
         grep -qE "(^|[ ,])DNS:${SIGNING_CERT_VERIFIER_HOST//./\\.}(,|$)" <<<"$sans" || return 1
     fi
+    if [ -n "${SIGNING_CERT_APIGW_HOST:-}" ]; then
+        grep -qE "(^|[ ,])DNS:${SIGNING_CERT_APIGW_HOST//./\\.}(,|$)" <<<"$sans" || return 1
+    fi
     return 0
 }
 if signing_cert_current; then
     echo "EC signing certificate already current, skipping."
 else
     if [ -f "${PKI_DIR}/signing_ec.crt" ]; then
-        echo "Re-issuing EC signing certificate (issuer URI SAN '${SIGNING_CERT_ISSUER_URL:-}', verifier DNS SAN '${SIGNING_CERT_VERIFIER_HOST:-}') from the existing key..."
+        echo "Re-issuing EC signing certificate (issuer URI SAN '${SIGNING_CERT_ISSUER_URL:-}', verifier DNS SAN '${SIGNING_CERT_VERIFIER_HOST:-}', apigw DNS SAN '${SIGNING_CERT_APIGW_HOST:-}') from the existing key..."
     else
         echo "Issuing EC signing certificate..."
     fi
@@ -186,6 +193,7 @@ DNS.1 = localhost
 DNS.2 = vc-issuer
 DNS.3 = vc-verifier
 ${SIGNING_CERT_VERIFIER_SAN_LINE}
+${SIGNING_CERT_APIGW_SAN_LINE}
 ${SIGNING_CERT_URI_SAN_LINE}
 EOF
 

@@ -160,12 +160,69 @@ class DeployPassThrough(unittest.TestCase):
         for values in ({}, {"verifier": {}}, {"verifier": {"signingCertDnsSan": False}}, None):
             self.assertNotIn("SIGNING_CERT_VERIFIER_HOST", self.generate(values), values)
 
+    def test_apigw_opt_in_hands_the_script_the_apigws_public_host(self):
+        env = self.generate({"issuer": {"apigw": {"signingCertDnsSan": True}}})
+        self.assertEqual(env["SIGNING_CERT_APIGW_HOST"], "sirosid-gdc-vc-apigw.fly.dev")
+        self.assertNotIn("SIGNING_CERT_VERIFIER_HOST", env, "the two knobs are independent")
+
+    def test_apigw_knob_unset_or_off_is_unchanged(self):
+        for values in ({}, {"issuer": {}}, {"issuer": {"apigw": {}}}, {"issuer": {"apigw": {"signingCertDnsSan": False}}}, None):
+            self.assertNotIn("SIGNING_CERT_APIGW_HOST", self.generate(values), values)
+
+    def test_gdc_opts_the_apigw_in_and_no_other_environment_does(self):
+        import yaml
+        for env_file in sorted((ROOT / "environments").glob("*.yaml")):
+            cfg = yaml.safe_load(env_file.read_text()) or {}
+            on = ((((cfg.get("values") or {}).get("issuer") or {}).get("apigw") or {}).get("signingCertDnsSan"))
+            self.assertEqual(bool(on), env_file.stem == "gdc", env_file.name)
+
     def test_gdc_and_its_nym_auth_derivative_opt_in_and_nothing_else_does(self):
         import yaml
         for env_file in sorted((ROOT / "environments").glob("*.yaml")):
             cfg = yaml.safe_load(env_file.read_text()) or {}
             on = (((cfg.get("values") or {}).get("verifier") or {}).get("signingCertDnsSan"))
             self.assertEqual(bool(on), env_file.stem in ("gdc", "nymauth"), env_file.name)
+
+
+APIGW = "apigw.example"
+
+
+@NEEDS
+class ApigwSan(unittest.TestCase):
+    """SIGNING_CERT_APIGW_HOST: the apigw's client_id is x509_san_dns:<its host>, signed with this certificate."""
+
+    def setUp(self):
+        self.pki = Pki()
+        self.addCleanup(shutil.rmtree, self.pki.dir, ignore_errors=True)
+        self.pki.run(SIGNING_CERT_ISSUER_URL=ISSUER, SIGNING_CERT_VERIFIER_HOST=HOST)
+        self.key, self.root = digest(self.pki.dir / "signing_ec_private.pem"), digest(self.pki.dir / "rootCA.crt")
+
+    def test_reissue_adds_the_apigw_dns_name_and_keeps_key_root_uri_and_verifier_name(self):
+        self.assertNotIn(f"DNS:{APIGW}", self.pki.sans())
+        out = self.pki.run(SIGNING_CERT_ISSUER_URL=ISSUER, SIGNING_CERT_VERIFIER_HOST=HOST, SIGNING_CERT_APIGW_HOST=APIGW)
+        self.assertIn("Re-issuing", out)
+        sans = self.pki.sans()
+        for want in (f"DNS:{APIGW}", f"DNS:{HOST}", f"URI:{ISSUER}"):
+            self.assertIn(want, sans)
+        self.assertEqual(digest(self.pki.dir / "signing_ec_private.pem"), self.key)
+        self.assertEqual(digest(self.pki.dir / "rootCA.crt"), self.root)
+        self.assertTrue(self.pki.verifies())
+
+    def test_a_current_certificate_is_not_reissued(self):
+        env = dict(SIGNING_CERT_ISSUER_URL=ISSUER, SIGNING_CERT_VERIFIER_HOST=HOST, SIGNING_CERT_APIGW_HOST=APIGW)
+        self.pki.run(**env)
+        before = digest(self.pki.dir / "signing_ec.crt")
+        self.assertIn("already current", self.pki.run(**env))
+        self.assertEqual(digest(self.pki.dir / "signing_ec.crt"), before)
+
+    def test_a_host_that_merely_ends_the_same_does_not_count(self):
+        self.pki.run(SIGNING_CERT_ISSUER_URL=ISSUER, SIGNING_CERT_VERIFIER_HOST=HOST, SIGNING_CERT_APIGW_HOST="x." + APIGW)
+        out = self.pki.run(SIGNING_CERT_ISSUER_URL=ISSUER, SIGNING_CERT_VERIFIER_HOST=HOST, SIGNING_CERT_APIGW_HOST=APIGW)
+        self.assertIn("Re-issuing", out)
+
+    def test_unset_leaves_the_certificate_alone(self):
+        self.pki.run(SIGNING_CERT_ISSUER_URL=ISSUER, SIGNING_CERT_VERIFIER_HOST=HOST, SIGNING_CERT_APIGW_HOST=APIGW)
+        self.assertIn("already current", self.pki.run(SIGNING_CERT_ISSUER_URL=ISSUER, SIGNING_CERT_VERIFIER_HOST=HOST))
 
 
 if __name__ == "__main__":

@@ -1143,6 +1143,10 @@ values:
       documents:
         pid_eudi: {file: fixtures/vc-bootstrapping/pid_eudi.json}
     apigw:
+      # The apigw's client_id when it requests a presentation during issuance (eucc and the other PID-authenticated types) is
+      # x509_san_dns:sirosid-gdc-vc-apigw.fly.dev: put that host in the SAN of the certificate it signs with (re-issued once
+      # from the same key and root; the URI SAN stays). A wallet that checks the SAN refused the request without it.
+      signingCertDnsSan: true
       extraConfig:
         apigw:
           delivery:
