@@ -522,6 +522,7 @@ help: ## Show this help
 	@echo "  make datastore-search [SCOPE=<scope>] [ENV=<name>]  List vc-apigw's datastore documents (authenticated admin API)"
 	@echo "  make datastore-upload FILE=fixtures/vc-bootstrapping/<scope>.json [ENV=<name>]  Add documents to a live environment without a wipe"
 	@echo "  make datastore-sync [DRY_RUN=yes] [SCOPE=<scope>] [ENV=<name>]  Make a live environment's documents and identity mappings match the fixtures"
+	@echo "  make ts12-card-offer [ENV=<name>] [NETWORK=<network>]  The fake bank: mint the TS12 SCA-Card offer + the QR (the demo's issuance side)"
 	@echo "  make datastore-offer SCOPE=<scope> [DOCUMENT_ID=<id>] [QR=yes] [ENV=<name>]  Pre-authorized credential offer for issuing to a wallet on another device"
 	@echo "  make datastore-token [ENV=<name>]    Print a short-lived Bearer token for vc-apigw's /api/v1"
 	@echo ""
@@ -1498,6 +1499,9 @@ datastore-search: ## List vc-apigw datastore documents (SCOPE=<scope> to filter,
 datastore-upload: ## Add bootstrapping documents to a running environment without a wipe: FILE=fixtures/vc-bootstrapping/<scope>.json (ENV=<name> for a Fly environment)
 	@test -n "$(FILE)" || { echo "usage: make datastore-upload FILE=fixtures/vc-bootstrapping/<scope>.json [ENV=<name>]"; exit 2; }
 	@python3 scripts/datastore.py $(if $(ENV),--env "$(ENV)") upload "$(FILE)"
+
+ts12-card-offer: ## The fake bank's on-demand TS12 SCA-Card offer: [ENV=<name>] [NETWORK=<network>] - mints and prints the QR the Pixel scans
+	@python3 scripts/ts12_card_offer.py $(if $(ENV),--env $(ENV),) $(if $(NETWORK),--network $(NETWORK),)
 
 datastore-offer: ## Mint a pre-authorized credential offer for cross-device issuance: SCOPE=<scope> [DOCUMENT_ID=<id>] [QR=yes] [ENV=<name>]
 	@test -n "$(SCOPE)" || { echo "usage: make datastore-offer SCOPE=<scope> [DOCUMENT_ID=<id>] [QR=yes] [ENV=<name>]"; exit 2; }
