@@ -135,9 +135,17 @@ values:
             issuer: pid-issuers
       policies:
         default_policy: default
+        # go-trust >= 0.32.0 refuses to start when registries.whitelist maps actions that have no
+        # policy of their own (credential-issuer, issue, issuer, pid-provider, wallet_provider)
+        # unless this says they are judged by default_policy, which is what happened before.
+        fail_closed_on_unknown_action: false
         policies:
           default:
             description: "Everything but the status-list signer: the real registries only, never always-trusted"
+            # go-trust >= 0.32.0 refuses to start unless the default policy states its key
+            # binding. false is what the unset default did before; the registries above are the gate.
+            constraints:
+              require_key_binding: false
             registries:
               - sirosid-wrpac Fly whitelist
               - sirosid-wrpac mDOC IACA registry
