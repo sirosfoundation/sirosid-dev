@@ -18,5 +18,14 @@ class SirosIssuerConfigTests(unittest.TestCase):
             self.assertNotIn("${" + var + "}", text)
 
 
+    def test_every_scope_names_a_served_catalogue_identifier(self):
+        import tomllib
+        cfg = tomllib.loads(_siros_issuer_config(Naming("gdc"), Resources(ROOT)))
+        serve = cfg["catalog"]["serve"]
+        self.assertTrue(serve, "an empty serve list loads the whole mirror, whose duplicate PID doctype refuses startup")
+        for scope, vct in cfg["authorization"]["scopes"].items():
+            self.assertIn(vct, serve, scope)
+
+
 if __name__ == "__main__":
     unittest.main()
