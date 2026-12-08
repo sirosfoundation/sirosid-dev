@@ -159,6 +159,7 @@ pdp:
             - "https://sirosid-gdc-vc-apigw.fly.dev"
             - "https://geneva2026.mdoc.online"
             - "https://sirosid-realeyes-siros-issuer.fly.dev"
+            - "https://sirosid-gdc-siros-issuer.fly.dev"
             - "https://sirosid-gdc-flow-core.fly.dev"
             - "https://sirosid-yitbarek-vc-apigw.fly.dev"
             - "did:web:vc.infocomm-media-development-au.demo.nexus.uat.accredify.io:organizations:a03de350-d707-41bc-8bc4-0c924ca68baa"
