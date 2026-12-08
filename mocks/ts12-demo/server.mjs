@@ -34,7 +34,7 @@ const bankKeyPath = process.env.BANK_KEY_PATH || "/etc/ts12-demo/bank-signing.pe
 // The §4.3.1 payment the verifier serves — the shop's cart mirrors it so
 // what the wallet displays matches what the page shows.
 const PAYMENT = { payee: "Siro Web Shop", amount: 100.25, currency: "EUR" };
-const CARD_VCT = "https://webuildconsortium.eu/sca/sca-card-dpc/1.0";
+const CARD_VCT = "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/card/1.0";
 
 function b64u(buf) { return Buffer.from(buf).toString("base64url"); }
 

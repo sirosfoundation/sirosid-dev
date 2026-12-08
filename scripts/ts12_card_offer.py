@@ -31,7 +31,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
 ROOT = Path(__file__).resolve().parent.parent
-CARD_VCT = "https://webuildconsortium.eu/sca/sca-card-dpc/1.0"
+CARD_VCT = "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/card/1.0"
 
 
 def b64u(raw: bytes) -> str:
