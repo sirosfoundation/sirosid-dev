@@ -38,17 +38,13 @@ pre_authorized_client_auth = "optional"
 [authorization.attestation.wallet]
 mode = ""
 
-# The TS12 scopes: one per §2.2 flavor, each naming its gdc-instance vct —
-# the TS11 per-deployment publication model (the type's CONTENT from the
-# catalogue, the vct ADDRESS this deployment's own). The registry publishes
-# the three SCA VCTMs vct'd to this instance (the schema-page entries
-# naming this deployment's document URIs); until then the scopes map to
-# nothing resolvable and issuance fails closed — the configuration is
-# ready, the types go live when the catalogue serves them.
+# The TS12 scopes: one per §2.2 flavor, each naming the type's BASE vct - the
+# identifier the catalogue publishes it under (registry.siros.org). Every scope
+# here is also named in [catalog] serve below.
 [authorization.scopes]
-sca_card_dpc = "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/card/1.0"
-sca_iban = "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/iban/1.0"
-sca_user = "https://sirosid-gdc-siros-issuer.fly.dev/credentials/sca/user/1.0"
+sca_card_dpc = "https://webuildconsortium.eu/sca/sca-card-dpc/1.0"
+sca_iban = "https://webuildconsortium.eu/sca/sca-iban/1.0"
+sca_user = "https://webuildconsortium.eu/sca/sca-user/1.0"
 
 [signing]
 # The Document Signer: a dedicated identity off this environment's rootCA
@@ -87,6 +83,16 @@ retention_after_final_seconds = 86400
 # against this URL the pages answer: verified, 37 types).
 mirrors = ["https://registry.siros.org/api/v1/schemas.json"]
 refresh_seconds = 300
+# The allow-list (siros-issuer-core v0.11.0, #76): only these types load, resolve and
+# advertise, by their BASE vct. The full-registry mirror carries entries this issuer
+# never issues (two PID mdoc schemas share one doctype, which refuses at startup
+# without a selection). A name the mirror does not carry is a startup error, so a
+# type is added here only once the catalogue publishes it.
+serve = [
+  "https://webuildconsortium.eu/sca/sca-card-dpc/1.0",
+  "https://webuildconsortium.eu/sca/sca-iban/1.0",
+  "https://webuildconsortium.eu/sca/sca-user/1.0",
+]
 
 [pdp]
 url = "${SIROS_ISSUER_PDP_ENDPOINT}"
