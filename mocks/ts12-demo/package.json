@@ -1,0 +1,13 @@
+{
+  "name": "ts12-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The TS12 demo: a fake bank issuer page and a fake merchant checkout driving the gdc SCA-Card payment flow with the Pixel wallet.",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

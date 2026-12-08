@@ -1,0 +1,19 @@
+# The TS12 demo app: the fake bank (/bank) and the fake merchant (/shop)
+# driving the gdc SCA-Card payment flow with the Pixel wallet. The realeyes
+# demo-web's shape (one node server, the pages, the APIs, the key mounted).
+app = "sirosid-gdc-ts12-demo"
+primary_region = "arn"
+
+[env]
+  DEMO_BIND = "0.0.0.0:3000"
+  DEMO_PUBLIC_URL = "https://sirosid-gdc-ts12-demo.fly.dev"
+  ISSUER_URL = "https://sirosid-gdc-siros-issuer.fly.dev"
+  VERIFIER_URL = "https://sirosid-gdc-siros-verifier-ts12.fly.dev"
+
+[[services]]
+  internal_port = 3000
+  protocol = "tcp"
+
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
