@@ -39,11 +39,12 @@ pre_authorized_client_auth = "optional"
 mode = ""
 
 # The TS12 scopes: one per §2.2 flavor, each naming the type's BASE vct - the
-# identifier the catalogue publishes it under (registry.siros.org). Only the
-# SCA-Card is published so far; sca_iban and sca_user are added here, and to
-# [catalog] serve below, when their entries appear in the catalogue.
+# identifier the catalogue publishes it under (registry.siros.org). Every scope
+# here is also named in [catalog] serve below.
 [authorization.scopes]
 sca_card_dpc = "https://webuildconsortium.eu/sca/sca-card-dpc/1.0"
+sca_iban = "https://webuildconsortium.eu/sca/sca-iban/1.0"
+sca_user = "https://webuildconsortium.eu/sca/sca-user/1.0"
 
 [signing]
 # The Document Signer: a dedicated identity off this environment's rootCA
@@ -87,7 +88,11 @@ refresh_seconds = 300
 # never issues (two PID mdoc schemas share one doctype, which refuses at startup
 # without a selection). A name the mirror does not carry is a startup error, so a
 # type is added here only once the catalogue publishes it.
-serve = ["https://webuildconsortium.eu/sca/sca-card-dpc/1.0"]
+serve = [
+  "https://webuildconsortium.eu/sca/sca-card-dpc/1.0",
+  "https://webuildconsortium.eu/sca/sca-iban/1.0",
+  "https://webuildconsortium.eu/sca/sca-user/1.0",
+]
 
 [pdp]
 url = "${SIROS_ISSUER_PDP_ENDPOINT}"

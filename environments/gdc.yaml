@@ -531,7 +531,8 @@ images:
   # rules: only issuer-core as the TS12 issuer, no SUNET/vc, no realeyes,
   # no VCTs vendored into deployments). Source image
   # ghcr.io/sirosfoundation/siros-issuer-core@sha256:41c0f4a260fa143c55f169fd0c3290cc16fcb0ee14a45e11313a5c95c3533022
-  # NOTE: the digests below are v0.10.0's (superseded); record v0.11.0's when its image is mirrored into the Fly registry.
+  # v0.11.0 is mirrored into the Fly registry as digest sha256:dbdb21aeb8d095f3cba88a505735f76ec3bfad760c89785f0131a3402ef27800;
+  # the digests below are v0.10.0's (superseded).
   # (the v0.10.0 release: the full line - the TS12 publication surface, the
   # hardened #65/#66 catalog rules, the to_issuer/unique commitments of the
   # v0.9.0 seed-delivery alignment, the #64 vct route, and the configurable
