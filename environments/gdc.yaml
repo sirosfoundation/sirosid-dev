@@ -304,7 +304,12 @@ images:
   # mirrored into the Fly registry as digest
   # sha256:15584db7a0c2a6db22ae03bb8cf091cb833bc6b559c614cd79379c32e08faf9e.
   # Config: additive only. No build.
-  siros-verifier: registry.fly.io/sirosid-gdc-siros-verifier:v0.3.2
+  siros-verifier: registry.fly.io/sirosid-gdc-siros-verifier:v0.3.3
+  # 2026-12-11: v0.3.2 -> v0.3.3 (siros-verifier-core v0.3.3 — the
+  # campaign's December release: #122/#123/#125/#127 plus the RUSTSEC-2026-0662
+  # p521 bump. The tag peels to the fixed rev 56958cb. Mirror ritual: build
+  # from ../siros-verifier-core @ the v0.3.3 tag, push to this app's fly
+  # namespace — see PIN PROVENANCE above; until pushed the pin is inert).
 
   # The TS12 verifier (EC TS12 v1.0.1 — the Strong Customer Authentication
   # transaction-data flow): a SECOND siros-verifier-core app, dedicated to the
@@ -348,7 +353,10 @@ images:
   # shared verifier's pin (the one binary, two apps), mirrored as digest
   # sha256:15584db7a0c2a6db22ae03bb8cf091cb833bc6b559c614cd79379c32e08faf9e.
   # Rollback: local-1796642402 (the feed256 tree).
-  siros-verifier-ts12: registry.fly.io/sirosid-gdc-siros-verifier-ts12:v0.3.2
+  siros-verifier-ts12: registry.fly.io/sirosid-gdc-siros-verifier-ts12:v0.3.3
+  # 2026-12-11: v0.3.2 -> v0.3.3 (same release as the shared verifier above;
+  # the TS12 app shares the environment's verifier signing leaf, so the same
+  # image build rides both apps — see the x509_hash note in trusted_verifiers).
 
   # Pinned here rather than in values-fly.yaml because that file is shared by
   # every Fly environment and this is gdc's pin, not a vetted default for all
@@ -410,7 +418,9 @@ images:
   # are merged and released; #163 (WMP bridge) and #472 (sign-stage refusal) were CLOSED unmerged, so they are no longer in this image.
   # Rollback: registry.fly.io/sirosid-gdc-wallet-backend:local-1793194150 (the integration-12 local build, engine d7d11ac).
   # 2026-11-11: bumped from 0.25.1 to the 0.25.2 release.
-  wallet-backend: ghcr.io/sirosfoundation/go-wallet-backend:0.26.0
+  wallet-backend: ghcr.io/sirosfoundation/go-wallet-backend:0.26.2
+  # 2026-12-11: 0.26.0 -> 0.26.2 (same release line as the values-fly pin
+  # above; #220's bump + the two TS12-adjacent patches).
   # previous pins: faa5e63 = local-1792560364; PR 469 only = local-1792473614
 
   # The rest of the SIROS components, at the last RELEASED version as of 2026-10-08. Pinned here, not in
@@ -435,7 +445,9 @@ images:
   # permanent log noise + cold-boot timeout chain from the #245 live repro).
   # Previous: 0.26.2 (verifier_ids from the whitelist, #218).
   # 2026-11-12: 0.29.1 -> 0.29.2 (latest release; same deploy as the status-list-signers whitelist, #143).
-  pdp: ghcr.io/sirosfoundation/go-trust:0.32.0
+  pdp: ghcr.io/sirosfoundation/go-trust:0.34.0
+  # 2026-12-11: 0.32.0 -> 0.34.0 (same release line as the values-fly pin
+  # above; the TS12 flows' trust fixes ride the release track).
   # The Rust WMP engine (siros-wallet-core engine-server) - the drop-in
   # `--mode=engine` replacement the native SDKs' remote mode speaks
   # (HTTP+SSE through wallet-proxy's /wmp-engine/, like the local
@@ -543,7 +555,13 @@ images:
   # (api.t.status.siros.org - the operator's directive: no status service
   # bundled in this environment; the shared test deployment serves the
   # allocation).
-  siros-issuer: registry.fly.io/sirosid-gdc-siros-issuer:v0.11.0
+  siros-issuer: registry.fly.io/sirosid-gdc-siros-issuer:v0.12.3
+  # 2026-12-11: v0.11.0 -> v0.12.3 (siros-issuer-core v0.12.3 — the
+  # December releases: v0.12.0/#81 the ES384 issuance + the advertisement
+  # members wallet-core v0.18.1's negotiation reads, v0.12.1/#80 the
+  # re-pin onto verifier v0.3.3 (one crate instance with flow-core), and
+  # v0.12.3/#82 the REV SPELLING after the v0.3.3 tag moved — the pin
+  # names the immovable rev 56958cb, per the family's pinned-rev discipline).
   # 2026-11-16: v0.2.9 -> v0.2.15 (the UA fix: engine-adapter-server's
   # reqwest client identifies itself; a UA-less request reads as a bot to
   # verifier-side WAFs and accredify's UAT answered 403 to the
@@ -687,7 +705,13 @@ images:
   # multi-replica. #80: the null invitation_nonce params acceptance (the
   # live Invalid-params regression of 2026-11-20, hardened
   # engine-side). All additive - no breaking change. Rollback: v0.2.34.
-  wmp-engine: ghcr.io/sirosfoundation/engine-server:v0.8.0
+  wmp-engine: ghcr.io/sirosfoundation/engine-server:v0.18.3
+  # 2026-12-11: v0.8.0 -> v0.18.3 (wallet-core v0.18.3 — the December
+  # 2026 spec-triage release: the six WMP waves #344-#349 + the generic-key
+  # line #353 + the nonce lifecycle #356 + the families #357/#359/#360/#362/#363.
+  # Mirror ritual unchanged from v0.8.0: the release workflow pushes
+  # ghcr.io/sirosfoundation/engine-server:v0.18.3, mirror into this app's
+  # registry.fly.io namespace before deploy.
 
   # The headless holder (siros-wallet-core engine-adapter-headless): the
   # organization's credential custodian — the engine with policy and a
@@ -767,7 +791,15 @@ images:
   # unchanged, so the volume carries over. Rollback: v0.1.8 (and drop
   # headless_holder_amr_factors — v0.1.8 ignores it, but the pin and the
   # policy move as one unit).
-  headless-holder: registry.fly.io/sirosid-gdc-headless-holder:v0.1.9
+  headless-holder: registry.fly.io/sirosid-gdc-headless-holder:v0.1.10
+  # 2026-12-11: v0.1.9 -> v0.1.10 (wallet-core v0.18.3 + wscd-manager v0.15.1 —
+  # the TS12 release #212's line plus the December fixes the headless presents
+  # with, incl. the no-session -32602 gate and the selection-handle drop the
+  # TS12 transaction-data binding rides on; wscd-manager 0.15.1 lands via the
+  # workspace lock, PR #355's pin). Build ritual unchanged from v0.1.9:
+  #   docker build -f Dockerfile.headless -t registry.fly.io/sirosid-gdc-headless-holder:v0.1.10 .
+  #   docker push registry.fly.io/sirosid-gdc-headless-holder:v0.1.10
+  # (from ../siros-wallet-core @ the v0.18.3 tag).
   # 2026-12-02: v0.3.9 -> v0.8.0 (wallet-core #170 — the did:mls release):
   # the new-shape acceptance round (business-wallet-design.md §3, the
   # operator's directive) presents the EBW-OID with
