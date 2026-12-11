@@ -13,7 +13,7 @@
 # redeployed it. Without this it would follow whoever ran fly-up (Fly's
 # suggestion is per-machine - from Stockholm it answers 'fra'), leaving the
 # fly.toml disagreeing with where the machines actually are.
-region: arn
+region: iad
 
 # Resolve every SD-JWT credential type from the SIROS registry instead of the
 # VCTMs vendored in fixtures/vc-metadata (REGISTRY=external, PR #33). This is
