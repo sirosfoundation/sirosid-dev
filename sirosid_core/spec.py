@@ -21,6 +21,12 @@ from dataclasses import dataclass, field, fields
 
 from .naming import LAYOUT_APPS, LAYOUTS, Naming
 
+# The wallet-frontend transports an environment may choose (wallet-frontend's
+# ALLOWED_TRANSPORTS names): websocket (go-wallet-backend's engine),
+# core_local (siros-wallet-core in the browser) and core_remote
+# (siros-wallet-core's engine server, the wmp-engine component).
+WALLET_TRANSPORTS = ("websocket", "core_local", "core_remote")
+
 # Keys of InstanceSpec that carry a secret. Callers that log or persist a spec
 # for display must use redacted().
 SECRET_FIELDS = ("bbs_secret_key",)
@@ -47,6 +53,12 @@ class InstanceSpec:
     rical_root_pem: str = ""
     # "", "true" or "false": overrides verifier.digital_credentials.enable.
     dc_api_enable: str = ""
+    # The wallet-frontend's transports, comma-separated in order of
+    # preference (e.g. "core_remote,core_local,websocket"): what
+    # ALLOWED_TRANSPORTS and TRANSPORT_PREFERENCE are set to on deploy.
+    # "" keeps the frontend's default (websocket). core_remote needs the
+    # wmp-engine component (images: wmp-engine).
+    wallet_transports: str = ""
     # The headless holder's participant id (the org's EUID,
     # ebcore:iso6523:...): what HOLDER_PARTICIPANT_ID is set to on deploy -
     # the identity the holder presents as (business-wallet design P3). ""
@@ -99,6 +111,10 @@ class InstanceSpec:
     # nginx then trusts the edge's forwarded headers and refuses unknown hosts.
     public_ips: bool = True
 
+    def wallet_transport_list(self) -> list:
+        """wallet_transports as a list, in order of preference; [] when unset."""
+        return [t.strip() for t in self.wallet_transports.split(",") if t.strip()]
+
     def naming(self) -> Naming:
         return Naming(self.env, app_prefix=self.app_prefix, host_pattern=self.host_pattern, layout=self.layout)
 
@@ -113,6 +129,15 @@ class InstanceSpec:
             problems.append(f"layout must be one of {', '.join(LAYOUTS)}, got {self.layout!r}")
         if self.dc_api_enable not in ("", "true", "false"):
             problems.append(f"dc_api_enable must be '', 'true' or 'false', got {self.dc_api_enable!r}")
+        transports = self.wallet_transport_list()
+        unknown_transports = [t for t in transports if t not in WALLET_TRANSPORTS]
+        if unknown_transports:
+            problems.append(f"wallet_transports names unknown transport(s): {', '.join(unknown_transports)} "
+                            f"(known: {', '.join(WALLET_TRANSPORTS)})")
+        if "core_remote" in transports and known_components is not None and "wmp-engine" not in self.images:
+            problems.append("wallet_transports core_remote needs the wmp-engine component (images: wmp-engine)")
+        if "core_remote" in transports and self.layout != LAYOUT_APPS:
+            problems.append("wallet_transports core_remote needs the apps layout (the single machine has no wmp-engine)")
         if known_components is not None:
             unknown = sorted(set(self.images) - set(known_components))
             if unknown:
@@ -144,7 +169,7 @@ class InstanceSpec:
                  "trusted_issuers": list, "trusted_verifiers": list, "trusted_verifier_roots": list,
                  "zk_circuits_sources": list, "credential_registries": list, "android_apps": list,
                  "env": str, "region": str, "rical_provider_url": str, "rical_root_pem": str,
-                 "dc_api_enable": str, "bbs_secret_key": str, "app_prefix": str, "host_pattern": str, "siros_verifier_fixture": str, "scale_to_zero": bool, "env_admin": bool,
+                 "dc_api_enable": str, "wallet_transports": str, "bbs_secret_key": str, "app_prefix": str, "host_pattern": str, "siros_verifier_fixture": str, "scale_to_zero": bool, "env_admin": bool,
                  "headless_holder_participant_id": str,
                  "headless_holder_amr_factors": str,
                  "layout": str, "public_ips": bool}

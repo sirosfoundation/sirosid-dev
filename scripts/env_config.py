@@ -73,6 +73,9 @@ Schema (all keys optional):
                                    # `values:` block, where it can be committed and shared.
     dc_api_enable: "true" | "false"   # verifier.digital_credentials.enable override; "" (default) leaves
                                       # fixtures/vc-config.yaml's own value (true) untouched
+    wallet_transports: "core_remote,core_local,websocket" # the wallet-frontend's transports, in order of preference;
+                                   # "" (default) keeps websocket. core_remote needs
+                                   # images: wmp-engine
     local: {...}                   # the LOCAL stack's options for this environment - the same
                                    # knobs `make up` takes on the command line (pdp, vc,
                                    # transport, conformance, r2ps, ...), so one file describes an
@@ -117,7 +120,7 @@ SIROSID_DEV_ROOT = Path(__file__).resolve().parent.parent
 _LIST_KEYS = ("trusted_issuers", "trusted_verifiers", "trusted_verifier_roots", "zk_circuits_sources",
               "credential_registries", "android_apps")
 _BOOL_KEYS = ("conformance", "wallet_attestation")
-_STR_KEYS = ("rical_provider_url", "rical_root_cert", "dc_api_enable", "region", "bbs_secret_key_file", "bbs_public_key_file", "app_prefix", "host_pattern", "siros_verifier_fixture", "headless_holder_participant_id", "headless_holder_amr_factors")
+_STR_KEYS = ("rical_provider_url", "rical_root_cert", "dc_api_enable", "region", "bbs_secret_key_file", "bbs_public_key_file", "app_prefix", "host_pattern", "siros_verifier_fixture", "headless_holder_participant_id", "headless_holder_amr_factors", "wallet_transports")
 _KNOWN_KEYS = frozenset(_LIST_KEYS + _BOOL_KEYS + _STR_KEYS + ("images", "values", "local"))
 
 

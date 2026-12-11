@@ -322,6 +322,18 @@ def wallet_frontend_env(ctx: DeployContext, android_identities: dict = None) -> 
         "DISPLAY_ISSUANCE_WARNINGS": "false",
         "BASE_PATH": "/id/default/",
     }
+    transports = ctx.spec.wallet_transport_list()
+    if transports:
+        # The environment chose its transports (spec.wallet_transports): the
+        # frontend runs the first, in this order of preference.
+        values["ALLOWED_TRANSPORTS"] = ",".join(transports)
+        values["TRANSPORT_PREFERENCE"] = ",".join(transports)
+        if "core_remote" in transports:
+            # siros-wallet-core's engine server (the wmp-engine component),
+            # same-origin through the frontend's own /wmp-engine/ location
+            # (wallet_frontend_conf): the engine sends no CORS headers.
+            values["WMP_URL"] = f"{frontend}/wmp-engine/wmp"
+            values["WMP_ENGINE"] = "siros-wallet-core"
     if wallet_attestation:
         # Pairs with patch_wallet_backend_fly's wia.issuer/omit_x5c and
         # the rendered apigw config's trust.wallet_attestation - without
@@ -925,7 +937,8 @@ def deploy_component(ctx: DeployContext, comp: dict):
         ]
     elif name == "wallet-frontend":
         conf_path = out_dir / "wallet-frontend.conf"
-        conf_path.write_text(wallet_frontend_conf(env, conformance, naming, env_admin=spec.env_admin))
+        conf_path.write_text(wallet_frontend_conf(env, conformance, naming, env_admin=spec.env_admin,
+                                                 wmp_engine="core_remote" in spec.wallet_transport_list()))
         dashboard_path = out_dir / "wallet-frontend-dashboard.html"
         # Reuse the exact identities already wired into assetlinks_path
         # (generate_android_assets(), same merge as rp_origins) rather than

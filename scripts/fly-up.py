@@ -248,6 +248,7 @@ def _spec_from_args(args, env_cfg) -> InstanceSpec:
         rical_provider_url=rical_provider_url or "",
         rical_root_pem=rical_root_certificate_pem or "",
         dc_api_enable=dc_api_enable,
+        wallet_transports=env_cfg["wallet_transports"],
         headless_holder_participant_id=env_cfg["headless_holder_participant_id"],
         headless_holder_amr_factors=env_cfg["headless_holder_amr_factors"],
         credential_registries=credential_registries,

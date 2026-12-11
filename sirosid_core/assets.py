@@ -261,6 +261,45 @@ def wallet_proxy_conf(env: str, naming: Naming = None, wmp_engine: bool = False)
 """
 
 
+def wmp_engine_location(naming: Naming, forwarded_proto: str = "$scheme", real_ip: str = "$remote_addr") -> str:
+    """nginx's /wmp-engine/ location: the wmp-engine component (siros-wallet-core's
+    engine server) under the /wmp-engine/ prefix. wallet-proxy carries it for the
+    native SDKs, and wallet-frontend for its own core_remote transport, same-origin
+    (the engine sends no CORS headers)."""
+    return f"""
+    # The Rust WMP engine's HTTP+SSE binding (the drop-in --mode=engine
+    # replacement): POST /wmp and GET /wmp/events under the /wmp-engine/
+    # prefix, stripped like the API's own paths. The native SDKs' remote mode
+    # points here (siros-sdk-kotlin/swift's WmpEngineMode.HTTP_SSE - a local
+    # dev stack serves the same paths on http://<host>:8780 directly, this
+    # environment's wallets through this proxy). Buffering off: the SSE
+    # stream is the engine's messages (flow progress, sub-flow asks,
+    # completions with Last-Event-ID replay) and a buffered proxy would
+    # batch them; the 24h timeouts match the WebSocket location above, for
+    # the same long-lived-stream reason.
+    location /wmp-engine/ {{
+        rewrite ^/wmp-engine/(.*)$ /$1 break;
+        proxy_pass http://{naming.addr("wmp-engine")};
+        proxy_buffering off;
+        # SSE needs HTTP/1.1 to the upstream: without it nginx speaks
+        # HTTP/1.0 (Connection: close, no chunked-transfer awareness)
+        # and the engine's axum SSE events after the first chunk get lost
+        # in the encoding mismatch - the match ask arrives, the progress
+        # and the completion never do (found on-device: every cross-device
+        # presentation's decline reached the verifier but the wallet sat
+        # at "Contacting verifier" forever).
+        proxy_http_version 1.1;
+        proxy_set_header Connection '';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP {real_ip};
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto {forwarded_proto};
+        proxy_read_timeout 86400s;
+        proxy_send_timeout 86400s;
+    }}
+"""
+
+
 def wallet_proxy_locations(naming: Naming, assetlinks_path: str = "/etc/nginx/well-known/assetlinks.json",
                            forwarded_proto: str = "$scheme", real_ip: str = "$remote_addr",
                            wmp_engine: bool = False) -> str:
@@ -322,38 +361,7 @@ def wallet_proxy_locations(naming: Naming, assetlinks_path: str = "/etc/nginx/we
         proxy_read_timeout 86400s;
         proxy_send_timeout 86400s;
     }}
-""" + (f"""
-    # The Rust WMP engine's HTTP+SSE binding (the drop-in --mode=engine
-    # replacement): POST /wmp and GET /wmp/events under the /wmp-engine/
-    # prefix, stripped like the API's own paths. The native SDKs' remote mode
-    # points here (siros-sdk-kotlin/swift's WmpEngineMode.HTTP_SSE - a local
-    # dev stack serves the same paths on http://<host>:8780 directly, this
-    # environment's wallets through this proxy). Buffering off: the SSE
-    # stream is the engine's messages (flow progress, sub-flow asks,
-    # completions with Last-Event-ID replay) and a buffered proxy would
-    # batch them; the 24h timeouts match the WebSocket location above, for
-    # the same long-lived-stream reason.
-    location /wmp-engine/ {{
-        rewrite ^/wmp-engine/(.*)$ /$1 break;
-        proxy_pass http://{naming.addr("wmp-engine")};
-        proxy_buffering off;
-        # SSE needs HTTP/1.1 to the upstream: without it nginx speaks
-        # HTTP/1.0 (Connection: close, no chunked-transfer awareness)
-        # and the engine's axum SSE events after the first chunk get lost
-        # in the encoding mismatch - the match ask arrives, the progress
-        # and the completion never do (found on-device: every cross-device
-        # presentation's decline reached the verifier but the wallet sat
-        # at "Contacting verifier" forever).
-        proxy_http_version 1.1;
-        proxy_set_header Connection '';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP {real_ip};
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto {forwarded_proto};
-        proxy_read_timeout 86400s;
-        proxy_send_timeout 86400s;
-    }}
-""" if wmp_engine else "") + f"""
+""" + (wmp_engine_location(naming, forwarded_proto, real_ip) if wmp_engine else "") + f"""
     location / {{
         proxy_pass http://{http};
         proxy_set_header Host $host;
@@ -452,7 +460,8 @@ map $http_upgrade $sirosid_connection_upgrade {{
     return "\n".join(blocks)
 
 
-def wallet_frontend_conf(env: str, conformance: bool = False, naming: Naming = None, env_admin: bool = True) -> str:
+def wallet_frontend_conf(env: str, conformance: bool = False, naming: Naming = None, env_admin: bool = True,
+                         wmp_engine: bool = False) -> str:
     """nginx config for wallet-frontend's own image on Fly (mirrors
     sirosid-dev's local nginx-e2e.conf: same dashboard-at-/, same asset
     prefix-stripping - see wallet_frontend_dashboard_html() for what differs
@@ -483,6 +492,10 @@ def wallet_frontend_conf(env: str, conformance: bool = False, naming: Naming = N
     fly-up.py's sequence - conformance-server included, which is why
     main() interleaves CONFORMANCE_COMPONENTS around wallet-frontend instead
     of simply appending them at the very end.
+
+    wmp_engine: the /wmp-engine/ location (wmp_engine_location), for an
+    environment whose wallet_transports include core_remote: the frontend's
+    own route to the engine, same-origin.
     """
     naming = naming or Naming(env)
     # host:port as a sibling reaches each one (naming.addr) - .internal names in
@@ -591,7 +604,7 @@ def wallet_frontend_conf(env: str, conformance: bool = False, naming: Naming = N
 {env_admin_health}
 {conformance_health}
 {conformance_proxy}
-{env_admin_block}
+{env_admin_block}{wmp_engine_location(naming) if wmp_engine else ""}
     # Same-origin proxy for wallet-frontend's own API calls (AuthServerClient,
     # AuthZENClient, private-data sync, etc. - everything under BACKEND_URL,
     # see fly-up.py's _wallet_frontend_env setting WALLET_BACKEND_URL to THIS

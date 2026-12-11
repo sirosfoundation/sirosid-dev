@@ -28,6 +28,19 @@ class InstanceSpecTests(unittest.TestCase):
             InstanceSpec(env="x", rical_provider_url="https://r").validate()
         InstanceSpec(env="x", rical_provider_url="https://r", rical_root_pem="PEM").validate()
 
+    def test_wallet_transports_are_checked(self):
+        InstanceSpec(env="x", wallet_transports="core_local,websocket").validate()
+        with self.assertRaises(ValueError) as cm:
+            InstanceSpec(env="x", wallet_transports="core_local,wmp").validate()
+        self.assertIn("wmp", str(cm.exception))
+
+    def test_core_remote_needs_the_wmp_engine(self):
+        with self.assertRaises(ValueError) as cm:
+            InstanceSpec(env="x", wallet_transports="core_remote,websocket").validate(known_components=["wmp-engine"])
+        self.assertIn("wmp-engine", str(cm.exception))
+        InstanceSpec(env="x", wallet_transports="core_remote,websocket",
+                     images={"wmp-engine": "i"}).validate(known_components=["wmp-engine"])
+
     def test_unknown_image_component_rejected_when_known_set_given(self):
         with self.assertRaises(ValueError):
             InstanceSpec(env="x", images={"nope": "i"}).validate(known_components=["pdp"])
