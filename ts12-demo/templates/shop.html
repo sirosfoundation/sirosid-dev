@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkout · SIROS Store</title>
+<style>
+  :root { font-family:'Helvetica Neue',Arial,system-ui,sans-serif; }
+  body { margin:0; min-height:100vh; background:#f2f7f4; color:#16241c; }
+  .nav { background:#0c5b3c; color:#fff; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; }
+  .nav .brand { font-weight:800; font-size:18px; }
+  .nav a { color:#bfe9d2; text-decoration:none; font-size:13px; }
+  main { max-width:480px; margin:30px auto; padding:0 18px; }
+  .panel { background:#fff; border:1px solid #dcebe0; border-radius:16px; padding:24px; box-shadow:0 6px 24px rgba(12,91,60,.05); }
+  .panel h2 { margin:0 0 14px; font-size:18px; }
+  .line { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #eef4ef; font-size:14px; }
+  .line.total { border:0; font-weight:800; font-size:17px; margin-top:6px; }
+  .muted { color:#6b7f71; }
+  .sca { margin-top:18px; background:#eef7f0; border:1px solid #cfe8d4; border-radius:10px; padding:12px; font-size:12.5px; color:#2c5a3a; line-height:1.6; }
+  a.pay { display:block; text-align:center; margin-top:20px; padding:14px; background:#0c5b3c; color:#fff; border-radius:10px; text-decoration:none; font-weight:700; font-size:15px; }
+  .note { text-align:center; font-size:12px; color:#7a8f80; margin-top:14px; line-height:1.6; }
+</style>
+</head>
+<body>
+  <nav class="nav"><span class="brand">SIROS Store</span><a href="/">← the demo</a></nav>
+  <main>
+    <div class="panel">
+      <h2>Checkout</h2>
+      <div class="line"><span>SIROS coffee subscription (1 month)</span><span>€4.50</span></div>
+      <div class="line muted"><span>Strong Customer Authentication</span><span>required</span></div>
+      <div class="line total"><span>Total</span><span>€4.50</span></div>
+      <div class="sca">
+        This payment needs Strong Customer Authentication. Your bank's SCA card,
+        held in your SIROS wallet, authorizes it — the store requests a
+        presentation and verifies the payment before it completes.
+      </div>
+      <a class="pay" href="{{ verifier }}/">Pay with SCA card →</a>
+      <div class="note">
+        You'll be taken to the payment-verification step. Scan the QR with your
+        SIROS wallet and present your SCA card to authorize the €4.50 payment.
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · SIROS Bank</title>
+<style>
+  :root { font-family:'Helvetica Neue',Arial,system-ui,sans-serif; }
+  body { margin:0; min-height:100vh; background:#f4f6fb; color:#1a2233; display:flex; align-items:center; justify-content:center; }
+  .box { width:340px; background:#fff; border:1px solid #e2e7f0; border-radius:16px; padding:30px; box-shadow:0 6px 30px rgba(20,30,60,.06); }
+  .brand { color:#0f2a6b; font-weight:800; font-size:22px; letter-spacing:.3px; margin-bottom:4px; }
+  .sub { color:#6b7a99; font-size:13px; margin-bottom:22px; }
+  label { display:block; font-size:12.5px; font-weight:600; color:#41507a; margin:14px 0 5px; }
+  input { width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #ccd5e6; border-radius:9px; font-size:14px; }
+  button { width:100%; margin-top:22px; padding:12px; border:0; border-radius:10px; background:#0f2a6b; color:#fff; font-weight:700; font-size:14px; cursor:pointer; }
+  .demo { margin-top:18px; font-size:11.5px; color:#8a97b4; text-align:center; line-height:1.6; }
+</style>
+</head>
+<body>
+  <form class="box" method="post">
+    <div class="brand">SIROS Bank</div>
+    <div class="sub">Sign in to your account</div>
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password">
+    <button type="submit">Sign in</button>
+    <div class="demo">Demo only — any username signs you in.<br>No real credentials are stored.</div>
+  </form>
+</body>
+</html>
