@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your SCA card · SIROS Bank</title>
+<style>
+  :root { font-family:'Helvetica Neue',Arial,system-ui,sans-serif; }
+  body { margin:0; min-height:100vh; background:#f4f6fb; color:#1a2233; }
+  .nav { background:#0f2a6b; color:#fff; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; }
+  .nav .brand { font-weight:800; font-size:18px; }
+  .nav a { color:#c9d6f5; text-decoration:none; font-size:13px; }
+  main { max-width:520px; margin:30px auto; padding:0 18px; }
+  .card { background:linear-gradient(120deg,#0f2a6b,#1c47b8 55%,#2f6ae0); color:#fff; border-radius:18px; padding:24px; box-shadow:0 10px 30px rgba(15,42,107,.25); }
+  .card .net { text-transform:uppercase; letter-spacing:2px; font-size:11px; opacity:.8; }
+  .card .name { font-size:20px; font-weight:700; margin-top:6px; }
+  .card .chip { width:44px; height:32px; border-radius:6px; background:linear-gradient(135deg,#ffd479,#e0b24a); margin:18px 0; }
+  .card .num { font-family:monospace; font-size:16px; letter-spacing:2px; opacity:.9; }
+  .panel { background:#fff; border:1px solid #e2e7f0; border-radius:16px; padding:24px; margin-top:22px; }
+  .panel h2 { margin:0 0 8px; font-size:17px; }
+  .panel p { color:#5a6a8c; font-size:13.5px; line-height:1.6; }
+  button.issue { width:100%; margin-top:14px; padding:13px; border:0; border-radius:10px; background:#0f2a6b; color:#fff; font-weight:700; font-size:15px; cursor:pointer; }
+  button.issue[disabled] { opacity:.55; cursor:wait; }
+  #offer { display:none; text-align:center; }
+  #offer .qr { background:#fff; padding:14px; display:inline-block; border-radius:12px; border:1px solid #e2e7f0; }
+  #offer .qr svg { width:230px; height:230px; }
+  #offer a.deeplink { display:block; margin:16px auto 4px; padding:12px; background:#1c47b8; color:#fff; border-radius:10px; text-decoration:none; font-weight:700; max-width:320px; }
+  #offer .uri { font-size:11px; color:#7a89a8; word-break:break-all; margin-top:12px; }
+  #offer .exp { font-size:12px; color:#a8760f; margin-top:10px; font-weight:600; }
+  .steps { font-size:13px; color:#41507a; line-height:1.8; margin-top:8px; }
+  .err { color:#b3261e; font-size:13px; margin-top:12px; }
+</style>
+</head>
+<body>
+  <nav class="nav"><span class="brand">SIROS Bank</span><a href="/bank/logout">Sign out ({{ user }})</a></nav>
+  <main>
+    <div class="card">
+      <div class="net">{{ network }}</div>
+      <div class="name">SIROS SCA payment card</div>
+      <div class="chip"></div>
+      <div class="num">•••• •••• •••• ••••</div>
+    </div>
+
+    <div class="panel" id="issue-panel">
+      <h2>Issue your SCA payment card</h2>
+      <p>Add the card to your SIROS wallet. It carries Strong Customer Authentication, so you can authorize payments at SIROS Store and other merchants.</p>
+      <button class="issue" id="issue-btn" onclick="issue()">Issue my SCA card</button>
+      <div class="err" id="err"></div>
+    </div>
+
+    <div class="panel" id="offer">
+      <h2>Scan with your SIROS wallet</h2>
+      <div class="qr" id="qr"></div>
+      <a class="deeplink" id="deeplink" href="#">Open in wallet on this device</a>
+      <div class="steps">1. Open the SIROS wallet on your Pixel.<br>2. Scan the QR (or tap the link).<br>3. Confirm to add the SCA card.</div>
+      <div class="exp" id="exp"></div>
+      <div class="uri" id="uri"></div>
+      <div class="err" id="err2"></div>
+    </div>
+  </main>
+<script>
+async function issue() {
+  const btn = document.getElementById('issue-btn');
+  btn.disabled = true; btn.textContent = 'Issuing…';
+  document.getElementById('err').textContent = '';
+  try {
+    const r = await fetch('/bank/issue', { method: 'POST' });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || ('the bank refused: HTTP ' + r.status));
+    document.getElementById('issue-panel').style.display = 'none';
+    const offer = document.getElementById('offer');
+    offer.style.display = 'block';
+    document.getElementById('qr').innerHTML = data.qr_svg;
+    document.getElementById('deeplink').href = data.wallet_redirect;
+    document.getElementById('uri').textContent = data.offer_uri;
+    let left = data.expires_in_seconds;
+    const exp = document.getElementById('exp');
+    const tick = () => {
+      const m = Math.floor(left / 60), s = left % 60;
+      exp.textContent = left > 0 ? ('Offer valid for ' + m + 'm ' + s + 's — single use.') : 'Offer expired — issue a new card.';
+      if (left-- > 0) setTimeout(tick, 1000);
+    };
+    tick();
+  } catch (e) {
+    document.getElementById('err').textContent = e.message;
+    btn.disabled = false; btn.textContent = 'Issue my SCA card';
+  }
+}
+</script>
+</body>
+</html>

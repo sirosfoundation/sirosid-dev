@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TS12 · SIROS demo</title>
+<style>
+  :root { color-scheme: light; font-family: 'Helvetica Neue', Arial, system-ui, sans-serif; }
+  body { margin:0; min-height:100vh; background:#0f1729; color:#e8ecf5; display:flex; flex-direction:column; align-items:center; }
+  header { padding:48px 24px 8px; text-align:center; }
+  header h1 { font-size:26px; font-weight:700; letter-spacing:.3px; margin:0 0 6px; }
+  header p { color:#93a0bd; margin:0; font-size:14px; }
+  main { display:flex; gap:24px; flex-wrap:wrap; justify-content:center; padding:36px 20px; }
+  .card { width:320px; background:#16203a; border:1px solid #263457; border-radius:16px; padding:26px; }
+  .card h2 { margin:0 0 6px; font-size:19px; }
+  .card p { color:#a6b2cc; font-size:13.5px; line-height:1.55; min-height:84px; }
+  .bank h2 { color:#ffd479; } .store h2 { color:#7be3b0; }
+  a.btn { display:inline-block; margin-top:16px; padding:11px 20px; border-radius:10px; text-decoration:none; font-weight:600; font-size:14px; }
+  .bank a.btn { background:#ffd479; color:#241a02; }
+  .store a.btn { background:#7be3b0; color:#03251a; }
+  footer { color:#66749a; font-size:12px; padding:20px; text-align:center; line-height:1.7; }
+  code { color:#c4cfe8; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The TS12 round — SIROS demo</h1>
+  <p>Strong Customer Authentication with an SCA payment card, end to end.</p>
+</header>
+<main>
+  <section class="card bank">
+    <h2>SIROS Bank</h2>
+    <p>Sign in and issue your SCA payment card into your SIROS wallet. The bank mints the credential offer; you scan the QR with the wallet on your Pixel.</p>
+    <a class="btn" href="/bank">Issue your SCA card →</a>
+  </section>
+  <section class="card store">
+    <h2>SIROS Store</h2>
+    <p>A checkout that needs strong customer authentication. Pay with the SCA card in your wallet — the store requests a presentation and verifies the payment.</p>
+    <a class="btn" href="/shop">Go to checkout →</a>
+  </section>
+</main>
+<footer>
+  Issuer: <code>{{ issuer }}</code><br>
+  Verifier: <code>{{ verifier }}</code>
+</footer>
+</body>
+</html>
