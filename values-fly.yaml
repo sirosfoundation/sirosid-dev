@@ -316,14 +316,20 @@ images:
   # this repo is exercising (see project_sirosid_dcapi_mdoc_cose_bugs and
   # project_siros_verifier_cli_deviceauth_bug) - kept as local overrides for
   # the same reason as walletBackend above, same release-process caveat.
-  issuerRegistry: "ghcr.io/sirosfoundation/vc/registry:0.8.0-sirosid.0"
-  # 2026-12-11: 0.7.0-sirosid.1 -> 0.8.0-sirosid.0 (the v0.8.0 sirosid
-  # flavour line: the metadata-schemas and cross-origin-asset fixes; consult
-  # the repo's own release notes for the delta from 0.7.0-sirosid.1).
-  issuerApigw: "ghcr.io/sirosfoundation/vc/apigw:0.8.0-sirosid.0"
-  issuerCore: "ghcr.io/sirosfoundation/vc/issuer:0.8.0-sirosid.0"
-  # 2026-12-11: same line — the issuer's Sirosid flavour releases as one unit.
-  verifier: "ghcr.io/sirosfoundation/vc/verifier:0.8.0-sirosid.0"
+  issuerRegistry: "ghcr.io/sirosfoundation/siros-vc/registry:1.0.0-pre.1"
+  # 2026-12-12: 0.7.0-sirosid.1 -> 1.0.0-pre.1, and the path moves from
+  # ghcr.io/sirosfoundation/vc/* to ghcr.io/sirosfoundation/siros-vc/* (the first
+  # siros-vc release). Image tags carry no "v" prefix. Published by
+  # workflow_dispatch: no git tag, no OCI source/revision labels. Public
+  # multi-arch manifests:
+  #   registry sha256:48d5585cd2c27d270795fbf9b6a5ae3202b5aa3fa7f606b6c382224ced5345c2
+  #   apigw    sha256:7526284ce3071e264e3c798865ba4dabd646769f6f4c7a55653646332c904d91
+  #   issuer   sha256:7ae4351c6b62b81977178581a1c794386b6fd2d3528751d0ec8bae4a4866ddec
+  #   verifier sha256:5cf67cb48013ca3496e211bc0d3ef2f3514f5795b061973b9b82c767f08b838f
+  # gdc and nymauth keep their own fly-local vc-* builds (gdc.yaml PIN PROVENANCE).
+  issuerApigw: "ghcr.io/sirosfoundation/siros-vc/apigw:1.0.0-pre.1"
+  issuerCore: "ghcr.io/sirosfoundation/siros-vc/issuer:1.0.0-pre.1"
+  verifier: "ghcr.io/sirosfoundation/siros-vc/verifier:1.0.0-pre.1"
 
   # siros-id-stack's own images.walletFrontendConfig pin is 110 commits behind
   # release/sirosid HEAD - confirmed live against gdc: that old build predates
