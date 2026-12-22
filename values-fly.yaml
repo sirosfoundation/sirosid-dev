@@ -162,7 +162,7 @@ images:
   # pdp should be sourced from the chart like every other component, with
   # zero special-casing here. (Chart's own pin is still 0.9.0 as of this
   # commit, so it has not caught up.)
-  pdp: "ghcr.io/sirosfoundation/go-trust:0.34.0"
+  pdp: "ghcr.io/sirosfoundation/go-trust:0.35.1"
   # 2026-12-11: 0.32.0 -> 0.34.0 (go-trust v0.34.0, two releases past the
   # 0.32.0 the last bump rode; 0.33.0 carried the revoked-credential-status check
   # and 0.34.0 the document-status-list chain-scope fix — both verified on
@@ -306,7 +306,7 @@ images:
   #        recover() registered before the flow_id log truncation so a panic
   #        in handleFlowStart is caught rather than taking the process (#357)
   #   0.25.2  the current release (2026-11-11); 0.23.0-0.25.1 in between
-  walletBackend: "ghcr.io/sirosfoundation/go-wallet-backend:0.26.2"
+  walletBackend: "ghcr.io/sirosfoundation/go-wallet-backend:0.27.0"
   # 2026-12-11: 0.26.0 -> 0.26.2 (go-wallet-backend v0.26.2, two patch
   # releases past 0.26.0 — #220 pinned 0.26.0; .1/.2 are the TS12-adjacent
   # integration fixes riding the release track; see PR #220's own provenance).
@@ -316,14 +316,18 @@ images:
   # this repo is exercising (see project_sirosid_dcapi_mdoc_cose_bugs and
   # project_siros_verifier_cli_deviceauth_bug) - kept as local overrides for
   # the same reason as walletBackend above, same release-process caveat.
-  issuerRegistry: "ghcr.io/sirosfoundation/vc/registry:0.8.0-sirosid.0"
+  # 2026-12-22: the four vc services moved from the SUNET/vc-derived ghcr.io/sirosfoundation/vc/*:0.8.0-sirosid.0 to the
+  # siros-vc product line, ghcr.io/sirosfoundation/siros-vc/*:1.0.0-pre.6 (tag v1.0.0-pre.6 = 90b4ba79c; public, multi-arch,
+  # verifier built with zknative + Longfellow + Vega + WITH_NYMV2). All four move together. Same day: go-trust 0.34.0 -> 0.35.1,
+  # go-wallet-backend 0.26.2 -> 0.27.0, wallet-frontend 0.8.2 -> 0.8.3 (latest released tag of each).
+  issuerRegistry: "ghcr.io/sirosfoundation/siros-vc/registry:1.0.0-pre.6"
   # 2026-12-11: 0.7.0-sirosid.1 -> 0.8.0-sirosid.0 (the v0.8.0 sirosid
   # flavour line: the metadata-schemas and cross-origin-asset fixes; consult
   # the repo's own release notes for the delta from 0.7.0-sirosid.1).
-  issuerApigw: "ghcr.io/sirosfoundation/vc/apigw:0.8.0-sirosid.0"
-  issuerCore: "ghcr.io/sirosfoundation/vc/issuer:0.8.0-sirosid.0"
+  issuerApigw: "ghcr.io/sirosfoundation/siros-vc/apigw:1.0.0-pre.6"
+  issuerCore: "ghcr.io/sirosfoundation/siros-vc/issuer:1.0.0-pre.6"
   # 2026-12-11: same line — the issuer's Sirosid flavour releases as one unit.
-  verifier: "ghcr.io/sirosfoundation/vc/verifier:0.8.0-sirosid.0"
+  verifier: "ghcr.io/sirosfoundation/siros-vc/verifier:1.0.0-pre.6"
 
   # siros-id-stack's own images.walletFrontendConfig pin is 110 commits behind
   # release/sirosid HEAD - confirmed live against gdc: that old build predates
@@ -348,7 +352,7 @@ images:
   # release tag rather than an unstable-<sha> build: same reproducibility,
   # reviewable release. GHCR drops the git tag's "v" prefix, so
   # v0.5.0-1-sirosid.10 publishes as 0.5.0-1-sirosid.10.
-  walletFrontendConfig: "ghcr.io/sirosfoundation/wallet-frontend:0.8.2"
+  walletFrontendConfig: "ghcr.io/sirosfoundation/wallet-frontend:0.8.3"
 
   # mini-oidc is NOT part of the siros-id-stack chart (it's a sirosid-dev
   # testing-only component), so unlike every pin above it isn't consumed via

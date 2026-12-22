@@ -257,10 +257,20 @@ images:
   # Synthetic data only: this build carries #854's auxiliary_data/lookup without an operator check and #850 accepting a
   # different wallet psc per issuance (open review threads); neither is reachable with gdc's config (no psc to_issuer).
   # Rollback: local-1793895170 (v16; its session path rejects a did:key holder) or local-1793837178 (v15) for all four.
-  vc-verifier: registry.fly.io/sirosid-gdc-vc-verifier:local-1793916292
-  vc-apigw: registry.fly.io/sirosid-gdc-vc-apigw:local-1793916292
-  vc-issuer: registry.fly.io/sirosid-gdc-vc-issuer:local-1793916292
-  vc-registry: registry.fly.io/sirosid-gdc-vc-registry:local-1793916292
+  # 2026-12-22: GDC SWITCHED FROM THE LOCAL SUNET/vc BUILDS TO THE siros-vc RELEASE. All four vc images below are
+  # ghcr.io/sirosfoundation/siros-vc/<svc>:1.0.0-pre.6 (tag v1.0.0-pre.6 = 90b4ba79c), mirrored into this environment's Fly
+  # registry namespace (the mirror ritual; Fly cannot look up the OCI index). apigw, issuer and registry are the release as
+  # published. vc-verifier is the release plus ONE layer: dockerfiles/verifier-nymauth.Dockerfile with BASE = the release
+  # verifier, adding the two nym_auth circuit artifacts (the release image has the Longfellow and Vega libraries but no
+  # circuits). Nothing here is built from vc source any more: the local-1793916292 (v17) lineage and its unmerged cherry-picks
+  # are retired. The PIN PROVENANCE history above describes that lineage and is kept for the record only.
+  # Same day, every other released pin moved to the latest tag: go-trust 0.35.1, go-wallet-backend 0.27.0, wmp-engine
+  # (engine-server) v0.19.1, siros-verifier(-ts12) v0.3.4, siros-issuer v0.18.1, wallet-frontend 0.8.3. flow-core, headless-holder
+  # and env-admin are unchanged (no newer released image).
+  vc-verifier: registry.fly.io/sirosid-gdc-vc-verifier:1.0.0-pre.6
+  vc-apigw: registry.fly.io/sirosid-gdc-vc-apigw:1.0.0-pre.6
+  vc-issuer: registry.fly.io/sirosid-gdc-vc-issuer:1.0.0-pre.6
+  vc-registry: registry.fly.io/sirosid-gdc-vc-registry:1.0.0-pre.6
   # Additional SD-JWT VC verifier with QR and DC API test UIs. This is additive:
   # vc-verifier remains available unchanged. Source: siros-verifier-core
   # d720bb19099dfa178545fe968d4362542f8392e9 (clean tree, 137 files).
@@ -304,7 +314,7 @@ images:
   # mirrored into the Fly registry as digest
   # sha256:15584db7a0c2a6db22ae03bb8cf091cb833bc6b559c614cd79379c32e08faf9e.
   # Config: additive only. No build.
-  siros-verifier: registry.fly.io/sirosid-gdc-siros-verifier:v0.3.3
+  siros-verifier: registry.fly.io/sirosid-gdc-siros-verifier:v0.3.4
   # 2026-12-11: v0.3.2 -> v0.3.3 (siros-verifier-core v0.3.3 — the
   # campaign's December release: #122/#123/#125/#127 plus the RUSTSEC-2026-0662
   # p521 bump. The tag peels to the fixed rev 56958cb. Mirror ritual: build
@@ -353,7 +363,7 @@ images:
   # shared verifier's pin (the one binary, two apps), mirrored as digest
   # sha256:15584db7a0c2a6db22ae03bb8cf091cb833bc6b559c614cd79379c32e08faf9e.
   # Rollback: local-1796642402 (the feed256 tree).
-  siros-verifier-ts12: registry.fly.io/sirosid-gdc-siros-verifier-ts12:v0.3.3
+  siros-verifier-ts12: registry.fly.io/sirosid-gdc-siros-verifier-ts12:v0.3.4
   # 2026-12-11: v0.3.2 -> v0.3.3 (same release as the shared verifier above;
   # the TS12 app shares the environment's verifier signing leaf, so the same
   # image build rides both apps — see the x509_hash note in trusted_verifiers).
@@ -418,7 +428,7 @@ images:
   # are merged and released; #163 (WMP bridge) and #472 (sign-stage refusal) were CLOSED unmerged, so they are no longer in this image.
   # Rollback: registry.fly.io/sirosid-gdc-wallet-backend:local-1793194150 (the integration-12 local build, engine d7d11ac).
   # 2026-11-11: bumped from 0.25.1 to the 0.25.2 release.
-  wallet-backend: ghcr.io/sirosfoundation/go-wallet-backend:0.26.2
+  wallet-backend: ghcr.io/sirosfoundation/go-wallet-backend:0.27.0
   # 2026-12-11: 0.26.0 -> 0.26.2 (same release line as the values-fly pin
   # above; #220's bump + the two TS12-adjacent patches).
   # previous pins: faa5e63 = local-1792560364; PR 469 only = local-1792473614
@@ -445,7 +455,7 @@ images:
   # permanent log noise + cold-boot timeout chain from the #245 live repro).
   # Previous: 0.26.2 (verifier_ids from the whitelist, #218).
   # 2026-11-12: 0.29.1 -> 0.29.2 (latest release; same deploy as the status-list-signers whitelist, #143).
-  pdp: ghcr.io/sirosfoundation/go-trust:0.34.0
+  pdp: ghcr.io/sirosfoundation/go-trust:0.35.1
   # 2026-12-11: 0.32.0 -> 0.34.0 (same release line as the values-fly pin
   # above; the TS12 flows' trust fixes ride the release track).
   # The Rust WMP engine (siros-wallet-core engine-server) - the drop-in
@@ -555,7 +565,7 @@ images:
   # (api.t.status.siros.org - the operator's directive: no status service
   # bundled in this environment; the shared test deployment serves the
   # allocation).
-  siros-issuer: registry.fly.io/sirosid-gdc-siros-issuer:v0.12.3
+  siros-issuer: registry.fly.io/sirosid-gdc-siros-issuer:v0.18.1
   # 2026-12-11: v0.11.0 -> v0.12.3 (siros-issuer-core v0.12.3 — the
   # December releases: v0.12.0/#81 the ES384 issuance + the advertisement
   # members wallet-core v0.18.1's negotiation reads, v0.12.1/#80 the
@@ -705,7 +715,7 @@ images:
   # multi-replica. #80: the null invitation_nonce params acceptance (the
   # live Invalid-params regression of 2026-11-20, hardened
   # engine-side). All additive - no breaking change. Rollback: v0.2.34.
-  wmp-engine: ghcr.io/sirosfoundation/engine-server:v0.18.3
+  wmp-engine: ghcr.io/sirosfoundation/engine-server:v0.19.1
   # 2026-12-11: v0.8.0 -> v0.18.3 (wallet-core v0.18.3 — the December
   # 2026 spec-triage release: the six WMP waves #344-#349 + the generic-key
   # line #353 + the nonce lifecycle #356 + the families #357/#359/#360/#362/#363.
@@ -892,7 +902,7 @@ images:
   # relays ciphertext only - the wallet-core #59/#69 era), #184 (the
   # credential_accepted notifications), #469 (the multi-configuration
   # issuance). Found driving the realeyes web-wallet handover.
-  wallet-frontend: ghcr.io/sirosfoundation/wallet-frontend:0.8.2
+  wallet-frontend: ghcr.io/sirosfoundation/wallet-frontend:0.8.3
   #   mini-oidc 0.0.6 is the newest release (the values-fly.yaml pin).
   # env-admin 0.1.2 adds additive-verifier re-registration after storage resets.
   # Built from a clean sirosid-dev tree at 0bf082dc2c4691843d8af572ecd60869b2d675ef.
@@ -1422,8 +1432,9 @@ values:
               - path: ["credentialSubject", "email"]
       # nym_auth pseudonym request (rulebook v0.4 zkp_req; needs preferred_vp_formats.zkp_req and verifier.nym_auth
       # above, else the preset is not published). `req` items are {fn_id, return, params}; ver and prf are required.
-      # The scope key is the verifier's own credential_metadata scope for nym_auth, which supplies meta.source_format
-      # (mso_mdoc). `validate: nym_auth` makes vc refuse this preset AT STARTUP if it breaks the rulebook. The
+      # The scope key is the verifier's own credential_metadata scope for nym_auth. `source_format: mso_mdoc` is explicit
+      # here since siros-vc 1.0.0-pre.6 (it no longer takes meta.source_format from that scope; without it the verifier
+      # refuses to start: "meta.source_format is required by the nym_auth rulebook"). `validate: nym_auth` makes vc refuse this preset AT STARTUP if it breaks the rulebook. The
       # pseudonym is scoped by verifier.nym_auth.verifier_id: changing that changes every pseudonym.
       # nym_auth_pseudonym_age adds an age_check; its bounds are vc's example (see there).
       "nym_auth_pseudonym":
@@ -1431,6 +1442,7 @@ values:
         credentials:
           nym_auth:
             format: "zkp_req"
+            source_format: "mso_mdoc"
             validate: "nym_auth"
             req:
               - fn_id: pseudonym
@@ -1444,6 +1456,7 @@ values:
         credentials:
           nym_auth:
             format: "zkp_req"
+            source_format: "mso_mdoc"
             validate: "nym_auth"
             req:
               - fn_id: pseudonym
