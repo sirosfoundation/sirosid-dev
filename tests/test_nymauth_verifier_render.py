@@ -131,8 +131,10 @@ class GdcNymAuthVerifier(unittest.TestCase):
 
     def test_the_nym_auth_presets_are_shaped_as_vc_reads_them(self):
         """vc's brief (SUNET/vc#832): preset key `req` (the WIRE member `_req` was silently accepted and left empty),
-        item key fn_id, ver and prf required, no source_format / doctype_value (both derive from the scope's
-        credential_metadata, so a scope key that is not that entry reproduces invalid_meta in every wallet)."""
+        item key fn_id, ver and prf required. siros-vc 1.0.0-pre.6 changed one thing: source_format is explicit
+        (mso_mdoc; without it the verifier refuses to start, "meta.source_format is required by the nym_auth
+        rulebook"), while doctype_value still derives from the scope's credential_metadata, so a scope key that is
+        not that entry reproduces invalid_meta in every wallet."""
         presets = self.cfg["presets"]
         scopes = self.full["common"]["credential_metadata"]
         for label in ("nym_auth_pseudonym", "nym_auth_pseudonym_age"):
@@ -142,8 +144,8 @@ class GdcNymAuthVerifier(unittest.TestCase):
             cred = presets[label]["credentials"]["nym_auth"]
             self.assertEqual((cred["format"], cred["validate"]), ("zkp_req", "nym_auth"))
             self.assertNotIn("_req", cred)
-            for banned in ("source_format", "doctype_value"):
-                self.assertNotIn(banned, cred, banned)
+            self.assertEqual(cred["source_format"], "mso_mdoc", label)
+            self.assertNotIn("doctype_value", cred)
             first = cred["req"][0]
             self.assertEqual((first["fn_id"], first["params"]["ver"], first["params"]["prf"]), ("pseudonym", 1, "sha-256"))
             self.assertEqual(first["params"]["config"], "known-offender-matching-ssc")
