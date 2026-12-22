@@ -265,7 +265,7 @@ images:
   # circuits). Nothing here is built from vc source any more: the local-1793916292 (v17) lineage and its unmerged cherry-picks
   # are retired. The PIN PROVENANCE history above describes that lineage and is kept for the record only.
   # Same day, every other released pin moved to the latest tag: go-trust 0.35.1, go-wallet-backend 0.27.0, wmp-engine
-  # (engine-server) v0.19.1, siros-verifier(-ts12) v0.3.4, siros-issuer v0.18.0, wallet-frontend 0.8.3. flow-core, headless-holder
+  # (engine-server) v0.19.1, siros-verifier(-ts12) v0.3.4, siros-issuer v0.18.1, wallet-frontend 0.8.3. flow-core, headless-holder
   # and env-admin are unchanged (no newer released image).
   vc-verifier: registry.fly.io/sirosid-gdc-vc-verifier:1.0.0-pre.6
   vc-apigw: registry.fly.io/sirosid-gdc-vc-apigw:1.0.0-pre.6
@@ -565,7 +565,7 @@ images:
   # (api.t.status.siros.org - the operator's directive: no status service
   # bundled in this environment; the shared test deployment serves the
   # allocation).
-  siros-issuer: registry.fly.io/sirosid-gdc-siros-issuer:v0.18.0
+  siros-issuer: registry.fly.io/sirosid-gdc-siros-issuer:v0.18.1
   # 2026-12-11: v0.11.0 -> v0.12.3 (siros-issuer-core v0.12.3 — the
   # December releases: v0.12.0/#81 the ES384 issuance + the advertisement
   # members wallet-core v0.18.1's negotiation reads, v0.12.1/#80 the
